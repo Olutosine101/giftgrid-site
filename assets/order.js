@@ -76,7 +76,7 @@ const DELIVERY = {
 document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="dialog" aria-modal="true" aria-labelledby="mdlTitle" aria-hidden="true">
   <div class="mdl-bg" data-close></div>
   <div class="mdl-card" data-lenis-prevent>
-    <button class="mdl-x" type="button" data-close aria-label="Close">×</button>
+    <button class="mdl-x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.9991 19L5 5.00098"/><path d="M19 5L5.00092 18.999"/></svg></button>
     <div class="mdl-img" id="mdlImg"></div>
     <div class="mdl-body">
       <button class="co-back" type="button" id="coBackPick" hidden>All boxes</button>
@@ -99,17 +99,17 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
       <span class="mdl-cat">Checkout</span>
       <h3 id="coTitle">Send this box</h3>
       <fieldset><legend>Your details</legend>
-        <div class="f2">
+        <div class="f1">
           <label>Full name<input id="co_name" name="buyer_name" autocomplete="name" required></label>
-          <label>Phone<input id="co_phone" name="buyer_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0803 000 0000" required></label>
+          <div class="co-fld"><label for="co_phone">Phone</label><div class="tel" data-tel="co_phone"><span class="tel-cc"><img class="tel-flag" alt="" width="20" height="15" src="https://flagcdn.com/w40/ng.png" srcset="https://flagcdn.com/w80/ng.png 2x"><span class="tel-code">+234</span><select class="tel-sel" id="co_phone_cc" aria-label="Phone country code"></select></span><input id="co_phone" name="buyer_phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="0803 000 0000" required></div></div>
         </div>
         <label>Email <small>for your receipt</small><input id="co_email" name="buyer_email" type="email" autocomplete="email" required></label>
       </fieldset>
       <fieldset><legend>Who is it for?</legend>
         <label class="chk"><input type="checkbox" id="co_self"> It's for me</label>
-        <div class="f2" id="coRecip">
+        <div class="f1" id="coRecip">
           <label>Recipient's name<input id="co_rname" name="recipient_name" required></label>
-          <label>Recipient's phone<input id="co_rphone" name="recipient_phone" type="tel" inputmode="tel" required></label>
+          <div class="co-fld"><label for="co_rphone">Recipient's phone</label><div class="tel" data-tel="co_rphone"><span class="tel-cc"><img class="tel-flag" alt="" width="20" height="15" src="https://flagcdn.com/w40/ng.png" srcset="https://flagcdn.com/w80/ng.png 2x"><span class="tel-code">+234</span><select class="tel-sel" id="co_rphone_cc" aria-label="Recipient's phone country code"></select></span><input id="co_rphone" name="recipient_phone" type="tel" inputmode="tel" placeholder="0803 000 0000" required></div></div>
         </div>
       </fieldset>
       <fieldset><legend>Delivery</legend>
@@ -221,10 +221,10 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
     }
     const q = Cart.qty(slug), nm = esc(label(b));
     el.innerHTML = q
-      ? `<div class="ga-step" role="group" aria-label="${nm} in cart"><button type="button" data-act="dec" aria-label="Remove one ${nm}">${q === 1 ? '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '−'}</button><output aria-live="polite">${q}</output><button type="button" data-act="inc" aria-label="Add one more ${nm}"${q >= MAXQ ? ' disabled' : ''}>+</button></div>`
+      ? `<div class="ga-step" role="group" aria-label="${nm} in cart"><button type="button" data-act="dec" aria-label="Remove one ${nm}">${q === 1 ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.8516 16.3743L19.5 6H4.5L5.14839 16.3743C5.315 19.0401 5.39831 20.373 6.26426 21.1865C7.13021 22 8.46571 22 11.1367 22H12.8633C15.5343 22 16.8698 22 17.7357 21.1865C18.6017 20.373 18.685 19.0401 18.8516 16.3743Z"/><path d="M16 6H21M16 6L15.3778 4.34082C15.0007 3.33524 14.8122 2.83245 14.4402 2.50292C14.3213 2.39765 14.1904 2.3069 14.0501 2.2326C13.6109 2 13.074 2 12 2C10.926 2 10.3891 2 9.9499 2.2326C9.8096 2.3069 9.67865 2.39765 9.55982 2.50292C9.18783 2.83245 8.99928 3.33524 8.62219 4.34082L8 6M16 6H8M3 6H8"/><path d="M9.5 11V17M14.5 11V17"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12L4 12"/></svg>'}</button><output aria-live="polite">${q}</output><button type="button" data-act="inc" aria-label="Add one more ${nm}"${q >= MAXQ ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4V20M20 12H4"/></svg></button></div>`
       : `<button type="button" class="ga-add" data-act="inc">Add to cart</button>`;
   }
-  const BAG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8Zm4 0V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  const BAG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.32352 13.0113C3.6739 10.009 4.18586 7.75784 4.66063 6.15851C5.04994 4.84711 5.24459 4.19141 6.04283 3.5957C6.84107 3 7.65697 3 9.28876 3H14.7113C16.3431 3 17.159 3 17.9572 3.5957C18.7554 4.19141 18.9501 4.84711 19.3394 6.15851C19.8142 7.75784 20.3261 10.009 20.6765 13.0113C21.0895 16.5497 21.2959 18.3189 20.1027 19.6594C18.9095 21 16.9758 21 13.1084 21H10.8916C7.02422 21 5.09052 21 3.89731 19.6594C2.70411 18.3189 2.91058 16.5497 3.32352 13.0113Z"/><path d="M9 7C9 8.65685 10.3431 10 12 10C13.6569 10 15 8.65685 15 7"/></svg>';
   document.body.insertAdjacentHTML('beforeend', `<button type="button" class="gg-fab" id="ggFab" hidden>${BAG}<span class="gg-fab-n" id="ggFabN">0</span><span class="gg-fab-t" id="ggFabT"></span></button>`);
   function render() {
     document.querySelectorAll('[data-add]').forEach(stepper);
@@ -444,14 +444,55 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
   }
   $('co_self').addEventListener('change', e => { $('coRecip').hidden = e.target.checked; });
 
+  // ---------- phone: country code picker (default Nigeria) ----------
+  const TEL_C = "AF Afghanistan 93|AL Albania 355|DZ Algeria 213|AD Andorra 376|AO Angola 244|AG Antigua and Barbuda 1|AR Argentina 54|AM Armenia 374|AU Australia 61|AT Austria 43|AZ Azerbaijan 994|BS Bahamas 1|BH Bahrain 973|BD Bangladesh 880|BB Barbados 1|BY Belarus 375|BE Belgium 32|BZ Belize 501|BJ Benin 229|BT Bhutan 975|BO Bolivia 591|BA Bosnia and Herzegovina 387|BW Botswana 267|BR Brazil 55|BN Brunei 673|BG Bulgaria 359|BF Burkina Faso 226|BI Burundi 257|CV Cabo Verde 238|KH Cambodia 855|CM Cameroon 237|CA Canada 1|CF Central African Republic 236|TD Chad 235|CL Chile 56|CN China 86|CO Colombia 57|KM Comoros 269|CG Congo 242|CD Congo (DRC) 243|CR Costa Rica 506|CI Côte d'Ivoire 225|HR Croatia 385|CU Cuba 53|CY Cyprus 357|CZ Czechia 420|DK Denmark 45|DJ Djibouti 253|DM Dominica 1|DO Dominican Republic 1|EC Ecuador 593|EG Egypt 20|SV El Salvador 503|GQ Equatorial Guinea 240|ER Eritrea 291|EE Estonia 372|SZ Eswatini 268|ET Ethiopia 251|FJ Fiji 679|FI Finland 358|FR France 33|GA Gabon 241|GM Gambia 220|GE Georgia 995|DE Germany 49|GH Ghana 233|GR Greece 30|GD Grenada 1|GT Guatemala 502|GN Guinea 224|GW Guinea-Bissau 245|GY Guyana 592|HT Haiti 509|HN Honduras 504|HK Hong Kong 852|HU Hungary 36|IS Iceland 354|IN India 91|ID Indonesia 62|IR Iran 98|IQ Iraq 964|IE Ireland 353|IL Israel 972|IT Italy 39|JM Jamaica 1|JP Japan 81|JO Jordan 962|KZ Kazakhstan 7|KE Kenya 254|KI Kiribati 686|XK Kosovo 383|KW Kuwait 965|KG Kyrgyzstan 996|LA Laos 856|LV Latvia 371|LB Lebanon 961|LS Lesotho 266|LR Liberia 231|LY Libya 218|LI Liechtenstein 423|LT Lithuania 370|LU Luxembourg 352|MO Macao 853|MG Madagascar 261|MW Malawi 265|MY Malaysia 60|MV Maldives 960|ML Mali 223|MT Malta 356|MH Marshall Islands 692|MR Mauritania 222|MU Mauritius 230|MX Mexico 52|FM Micronesia 691|MD Moldova 373|MC Monaco 377|MN Mongolia 976|ME Montenegro 382|MA Morocco 212|MZ Mozambique 258|MM Myanmar 95|NA Namibia 264|NR Nauru 674|NP Nepal 977|NL Netherlands 31|NZ New Zealand 64|NI Nicaragua 505|NE Niger 227|NG Nigeria 234|MK North Macedonia 389|NO Norway 47|OM Oman 968|PK Pakistan 92|PW Palau 680|PS Palestine 970|PA Panama 507|PG Papua New Guinea 675|PY Paraguay 595|PE Peru 51|PH Philippines 63|PL Poland 48|PT Portugal 351|PR Puerto Rico 1|QA Qatar 974|RO Romania 40|RU Russia 7|RW Rwanda 250|KN Saint Kitts and Nevis 1|LC Saint Lucia 1|VC Saint Vincent and the Grenadines 1|WS Samoa 685|SM San Marino 378|ST São Tomé and Príncipe 239|SA Saudi Arabia 966|SN Senegal 221|RS Serbia 381|SC Seychelles 248|SL Sierra Leone 232|SG Singapore 65|SK Slovakia 421|SI Slovenia 386|SB Solomon Islands 677|SO Somalia 252|ZA South Africa 27|KR South Korea 82|SS South Sudan 211|ES Spain 34|LK Sri Lanka 94|SD Sudan 249|SR Suriname 597|SE Sweden 46|CH Switzerland 41|SY Syria 963|TW Taiwan 886|TJ Tajikistan 992|TZ Tanzania 255|TH Thailand 66|TL Timor-Leste 670|TG Togo 228|TO Tonga 676|TT Trinidad and Tobago 1|TN Tunisia 216|TR Türkiye 90|TM Turkmenistan 993|TV Tuvalu 688|UG Uganda 256|UA Ukraine 380|AE United Arab Emirates 971|GB United Kingdom 44|US United States 1|UY Uruguay 598|UZ Uzbekistan 998|VU Vanuatu 678|VE Venezuela 58|VN Vietnam 84|YE Yemen 967|ZM Zambia 260|ZW Zimbabwe 263".split('|').map(r => { const m = r.match(/^(\w\w) (.+) (\d+)$/); return { iso: m[1], name: m[2], dial: m[3] }; });
+  const TEL_TOP = ['NG', 'GB', 'US', 'CA', 'IE', 'GH', 'AE', 'ZA', 'DE', 'NL'];
+  const telFlag = iso => String.fromCodePoint(...[...iso].map(c => 127397 + c.charCodeAt(0)));
+  const telRank = iso => { const k = TEL_TOP.indexOf(iso); return k < 0 ? 99 : k; };
+  const telBy = iso => TEL_C.find(c => c.iso === iso) || TEL_C.find(c => c.iso === 'NG');
+  function telInit(id) {
+    const sel = $(id + '_cc'), box = sel.closest('.tel');
+    const opt = c => `<option value="${c.iso}">${telFlag(c.iso)} ${c.name} (+${c.dial})</option>`;
+    sel.innerHTML = `<optgroup label="Popular">${TEL_TOP.map(i => opt(telBy(i))).join('')}</optgroup><optgroup label="All countries">${TEL_C.map(opt).join('')}</optgroup>`;
+    sel.value = 'NG';
+    const sync = () => {
+      const c = telBy(sel.value), iso = c.iso.toLowerCase();
+      const img = box.querySelector('.tel-flag');
+      img.src = `https://flagcdn.com/w40/${iso}.png`; img.srcset = `https://flagcdn.com/w80/${iso}.png 2x`;
+      box.querySelector('.tel-code').textContent = '+' + c.dial;
+      $(id).placeholder = c.iso === 'NG' ? '0803 000 0000' : 'Phone number';
+      box.title = `${c.name} (+${c.dial})`;
+    };
+    sel.addEventListener('change', () => { sync(); $(id).focus(); });
+    // pasting a full international number (+44…, 00 44…) picks the matching country
+    $(id).addEventListener('blur', () => {
+      const raw = $(id).value.trim(); if (!/^(\+|00)/.test(raw)) return;
+      const d = raw.replace(/\D/g, '').replace(/^00/, '');
+      const hit = TEL_C.filter(c => d.startsWith(c.dial)).sort((a, b) => b.dial.length - a.dial.length || telRank(a.iso) - telRank(b.iso))[0];
+      if (hit && hit.dial !== telBy(sel.value).dial) { sel.value = hit.iso; sync(); }
+    });
+    sync();
+  }
+  // full international number, e.g. +2348031234567
+  function telFull(id) {
+    const raw = ($(id).value || '').trim(); if (!raw) return '';
+    if (/^(\+|00)/.test(raw)) return '+' + raw.replace(/\D/g, '').replace(/^00/, '');
+    const c = telBy($(id + '_cc').value);
+    let d = raw.replace(/\D/g, '');
+    if (d.startsWith(c.dial) && d.length > c.dial.length + 6 && c.iso === 'NG') d = d.slice(c.dial.length);
+    if (c.iso !== 'IT') d = d.replace(/^0/, '');
+    return '+' + c.dial + d;
+  }
+  const phoneOk = v => /^\+234[789][01]\d{8}$/.test(v) || (/^\+[1-9]\d{6,14}$/.test(v) && !v.startsWith('+234'));
+  telInit('co_phone'); telInit('co_rphone');
+
   function err(msg) { const el = $('coErr'); el.textContent = msg; el.hidden = !msg; if (msg) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-  const phoneOk = v => /^(\+?234|0)[789][01]\d{8}$/.test(v.replace(/[\s-]/g, ''));
   function collect() {
     const v = id => ($(id).value || '').trim();
     const self = $('co_self').checked;
     const d = {
-      items: Cart.lines().map(l => ({ box: l.slug, qty: l.qty })), box: (Cart.lines()[0] || {}).slug, buyer_name: v('co_name'), buyer_phone: v('co_phone'), buyer_email: v('co_email'),
-      recipient_name: self ? v('co_name') : v('co_rname'), recipient_phone: self ? v('co_phone') : v('co_rphone'),
+      items: Cart.lines().map(l => ({ box: l.slug, qty: l.qty })), box: (Cart.lines()[0] || {}).slug, buyer_name: v('co_name'), buyer_phone: telFull('co_phone'), buyer_email: v('co_email'),
+      recipient_name: self ? v('co_name') : v('co_rname'), recipient_phone: self ? telFull('co_phone') : telFull('co_rphone'),
       address: place ? place.address : v('co_addr'), lat: place ? place.lat : null, lng: place ? place.lng : null,
       zone: quote && quote.zone || null, address_extra: v('co_addr2'), date: v('co_date'), slot: v('co_slot'),
       backup_contact: v('co_backup'), card_message: v('co_note'), instructions: v('co_extra'),
@@ -468,7 +509,7 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
     if (!place) mark('co_addr', acMode === 'zones' ? d.address.length > 5 : false);
     if (!$('coZoneWrap').hidden) mark('co_zone', !!d.zone);
     mark('co_date', !!d.date && d.date >= $('co_date').min);
-    if (bad.length) { err(bad.length === 1 && bad[0] === 'co_addr' && acMode === 'google' ? 'Start typing the address and pick it from the suggestions so we can price delivery.' : 'Please check the highlighted fields. Phone numbers should look like 0803 000 0000.'); $(bad[0]) && $(bad[0]).focus(); return null; }
+    if (bad.length) { err(bad.length === 1 && bad[0] === 'co_addr' && acMode === 'google' ? 'Start typing the address and pick it from the suggestions so we can price delivery.' : 'Please check the highlighted fields. Nigerian numbers look like 0803 000 0000. For other countries, pick the country and type the number.'); $(bad[0]) && $(bad[0]).focus(); return null; }
     if (!quote) { err('Add the delivery address so we can work out the delivery fee.'); return null; }
     err(''); return d;
   }

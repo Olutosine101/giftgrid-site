@@ -5,7 +5,12 @@ const json = (status, body) => ({
 });
 const naira = n => '₦' + Math.round(n).toLocaleString('en-NG');
 const clean = (v, max = 300) => String(v ?? '').replace(/[<>]/g, '').trim().slice(0, max);
-const phoneOk = v => /^(\+?234|0)[789][01]\d{8}$/.test(String(v || '').replace(/[\s-]/g, ''));
+// Nigerian numbers (0803…, +234803…) or any international number in +<country><number> form
+const phoneOk = v => {
+  const s = String(v || '').replace(/[\s-]/g, '');
+  if (/^(\+?234|0)[789][01]\d{8}$/.test(s)) return true;
+  return /^\+[1-9]\d{6,14}$/.test(s) && !s.startsWith('+234');
+};
 const paystack = async (path, opts = {}) => {
   const r = await fetch('https://api.paystack.co' + path, {
     ...opts,

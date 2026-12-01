@@ -30,7 +30,7 @@ a{color:inherit}
 .menu{display:none;position:relative}
 .menu summary{list-style:none;cursor:pointer;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
 .menu summary::-webkit-details-marker{display:none}
-.menu summary span{display:block;width:18px;height:1.5px;background:var(--cream);box-shadow:0 6px 0 var(--cream),0 -6px 0 var(--cream)}
+.menu summary span{display:block;width:22px;height:22px;background:var(--cream);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M4 5L20 5%22/%3E%3Cpath d=%22M4 12L20 12%22/%3E%3Cpath d=%22M4 19L20 19%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M4 5L20 5%22/%3E%3Cpath d=%22M4 12L20 12%22/%3E%3Cpath d=%22M4 19L20 19%22/%3E%3C/svg%3E") center/contain no-repeat}.menu[open] summary span{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M18.9991 19L5 5.00098%22/%3E%3Cpath d=%22M19 5L5.00092 18.999%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M18.9991 19L5 5.00098%22/%3E%3Cpath d=%22M19 5L5.00092 18.999%22/%3E%3C/svg%3E")}
 .menu nav{position:absolute;right:0;top:54px;background:var(--forest);border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;min-width:230px;box-shadow:0 20px 40px rgba(0,0,0,.35)}
 .menu:not([open]) nav{display:none}
 .menu[open] summary{background:rgba(255,255,255,.08)}
@@ -108,7 +108,7 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .faq details{border-bottom:1px solid var(--line);padding:4px 0}
 .faq summary{cursor:pointer;list-style:none;padding:16px 36px 16px 0;font-size:18px;font-weight:500;position:relative}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";position:absolute;right:4px;top:12px;font-size:24px;color:var(--lime);transition:transform .2s}
+.faq summary::after{content:"";position:absolute;right:4px;top:18px;width:22px;height:22px;background:var(--lime);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4V20M20 12H4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4V20M20 12H4'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .2s}
 .faq details[open] summary::after{transform:rotate(45deg)}
 .faq details p{margin:0 0 18px;color:var(--mist);max-width:760px}
 
