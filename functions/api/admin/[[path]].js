@@ -166,8 +166,8 @@ export async function onRequest({ request, env, params }) {
     if (route === 'email/send' && request.method === 'POST') {
       if (body.confirm !== 'SEND') return J(400, { message: 'Type SEND to confirm.' });
       const f = emailFields(body); const r = await mkt.sendCampaign(f, kv);
-      if (kv) await kv.put('camp:' + Date.now(), JSON.stringify({ id: r.id, subject: f.subject, at: new Date().toISOString(), by: auth.email }));
-      return J(200, { ok: true, id: r.id });
+      if (kv) await kv.put('camp:' + Date.now(), JSON.stringify({ subject: f.subject, at: new Date().toISOString(), by: auth.email, to: 'All subscribers (' + r.sent + ')' }));
+      return J(200, { ok: true, ...r });
     }
     if (route === 'email/send-selected' && request.method === 'POST') {
       if (body.confirm !== 'SEND') return J(400, { message: 'Type SEND to confirm.' });

@@ -434,7 +434,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
     try {
       let done = 'Campaign sent.';
       if (MODE === 'pick') { const r = await api('email/send-selected', { method: 'POST', body: JSON.stringify(Object.assign(F(), { to: [...PICK.keys()], confirm: 'SEND' })) }); done = 'Sent to ' + r.sent + (r.sent === 1 ? ' person' : ' people') + (r.skipped ? ' (' + r.skipped + ' skipped: unsubscribed)' : '') + '.'; PICK.clear(); drawChips(); }
-      else await api('email/send', { method: 'POST', body: JSON.stringify(Object.assign(F(), { confirm: 'SEND' })) });
+      else { const r = await api('email/send', { method: 'POST', body: JSON.stringify(Object.assign(F(), { confirm: 'SEND' })) }); done = 'Sent to ' + r.sent + (r.sent === 1 ? ' subscriber.' : ' subscribers.'); }
       $('confirm').classList.remove('on'); $('e_msg').textContent = done; $('e_msg').className = 'msg ok';
       try { localStorage.removeItem(DRAFT); } catch (e) {}
       loadCamps();
