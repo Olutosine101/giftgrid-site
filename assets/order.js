@@ -104,6 +104,7 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
           <div class="co-fld"><label for="co_phone">Phone</label><div class="tel" data-tel="co_phone"><span class="tel-cc"><img class="tel-flag" alt="" width="20" height="15" src="https://flagcdn.com/w40/ng.png" srcset="https://flagcdn.com/w80/ng.png 2x"><span class="tel-code">+234</span><select class="tel-sel" id="co_phone_cc" aria-label="Phone country code"></select></span><input id="co_phone" name="buyer_phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="0803 000 0000" required></div></div>
         </div>
         <label>Email <small>for your receipt</small><input id="co_email" name="buyer_email" type="email" autocomplete="email" required></label>
+        <label class="chk optin"><input type="checkbox" id="co_optin"> Send me occasional offers and gift ideas by email. Unsubscribe anytime.</label>
       </fieldset>
       <fieldset><legend>Who is it for?</legend>
         <label class="chk"><input type="checkbox" id="co_self"> It's for me</label>
@@ -497,7 +498,7 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
       zone: quote && quote.zone || null, address_extra: v('co_addr2'), date: v('co_date'), slot: v('co_slot'),
       backup_contact: v('co_backup'), card_message: v('co_note'), instructions: v('co_extra'),
       quote_ref: quote && quote.ref || null,
-      heard_from: v('co_heard'), utm: (() => { try { return sessionStorage.getItem('gg_utm') || ''; } catch (e) { return ''; } })(),
+      heard_from: v('co_heard'), marketing_opt_in: !!($('co_optin') && $('co_optin').checked), utm: (() => { try { return sessionStorage.getItem('gg_utm') || ''; } catch (e) { return ''; } })(),
       ...(window.ggTrack ? ggTrack.ids() : {}),
     };
     const bad = [];
@@ -625,4 +626,23 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
   window.GGOrder = { COLLECTION, open, openPicker, openCart, close, bySlug };
   window.GGCart = { add: Cart.add, set: Cart.set, qty: Cart.qty, count: Cart.count, render };
   window.__openBox = open;
+})();
+
+// Footer newsletter sign-up (opt-in)
+(function () {
+  document.querySelectorAll('form[data-nl]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var em = f.querySelector('input[type=email]'), btn = f.querySelector('button'), msg = f.querySelector('.nl-msg'), hp = f.querySelector('.nl-hp');
+      var v = (em.value || '').trim();
+      var say = function (t, ok) { msg.textContent = t; msg.className = 'nl-msg ' + (ok ? 'ok' : 'bad'); };
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { say('Please enter a valid email.'); em.focus(); return; }
+      btn.disabled = true; say('');
+      fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: v, source: 'footer ' + location.pathname, website: hp ? hp.value : '' }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) { if (x.ok) { say("You're in. Look out for our next gift ideas.", true); em.value = ''; } else say(x.j.message || 'Something went wrong. Please try again.'); })
+        .catch(function () { say('Network error. Please try again.'); })
+        .then(function () { btn.disabled = false; });
+    });
+  });
 })();

@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /thanks/
+Disallow: /admin/
 
 Sitemap: https://giftgrid.com.ng/sitemap.xml

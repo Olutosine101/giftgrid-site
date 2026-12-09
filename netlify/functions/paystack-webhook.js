@@ -6,6 +6,7 @@ const { customerReceipt, teamAlert } = require('./_email');
 const chowdeck = require('./_chowdeck');
 const meta = require('./_meta');
 const { hub } = require('./_pricing');
+const mkt = require('./_mkt');
 
 exports.handler = async event => {
   const sig = event.headers['x-paystack-signature'];
@@ -35,6 +36,7 @@ exports.handler = async event => {
   await Promise.all([
     customerReceipt(o, paid), teamAlert(o, paid),
     meta.purchase(o, paid).catch(e => console.error('meta capi failed:', e.message)),
+    o.marketing_opt_in && o.buyer_email ? mkt.addSubscriber({ email: o.buyer_email, firstName: String(o.buyer_name || '').split(' ')[0], source: 'checkout ' + o.order_id }, (globalThis.__GG_ENV || {}).GG_KV).catch(e => console.error('subscribe failed:', e.message)) : null,
   ]);
   return { statusCode: 200, body: 'ok' };
 };

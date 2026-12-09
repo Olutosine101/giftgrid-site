@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0F1E0C">
+<title>GiftGrid Admin</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Google+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--night:#0F1E0C;--forest:#2C4A24;--lime:#9DC73C;--yellow:#F7EA2C;--cream:#F4F1E8;--ink:#16260F;--mute:#5F6B57;--line:#E3E0D5;--card:#fff;--bg:#F4F1E8;--bad:#B3261E;--warn:#9A6700}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Google Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--forest)}
+.top{background:var(--night);color:var(--cream);display:flex;align-items:center;gap:20px;padding:14px clamp(14px,3vw,32px);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.top img{height:26px;display:block}
+.top .who{margin-left:auto;font-size:13px;opacity:.8}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{background:none;border:0;color:var(--cream);opacity:.7;padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:500}
+.tabs button[aria-selected=true]{background:var(--yellow);color:var(--night);opacity:1}
+.tabs button:hover{opacity:1}
+main{max-width:1240px;margin:0 auto;padding:24px clamp(14px,3vw,32px) 60px}
+h1{font-family:Fraunces,serif;font-weight:500;font-size:30px;margin:0}
+h2{font-size:15px;font-weight:700;margin:0 0 12px}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.bar .sp{flex:1}
+select,input[type=text],input[type=email],input[type=url],input[type=search],textarea{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;min-height:40px}
+textarea{width:100%;min-height:200px;resize:vertical;line-height:1.5}
+.btn{border:0;border-radius:999px;padding:10px 18px;background:var(--night);color:var(--cream);font-weight:600;cursor:pointer;min-height:40px}
+.btn.y{background:var(--yellow);color:var(--night)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.grid{display:grid;gap:16px}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.tile .k{font-size:12px;color:var(--mute);font-weight:500}
+.tile .v{font-family:Fraunces,serif;font-size:30px;margin-top:4px;line-height:1.1}
+.tile .s{font-size:12px;color:var(--mute);margin-top:4px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;font-weight:500;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #EFECE3;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.ord{cursor:pointer}
+tr.ord:hover td{background:#FAF8F2}
+tr.det td{background:#FAF8F2;font-size:13px}
+.det dl{display:grid;grid-template-columns:150px 1fr;gap:4px 14px;margin:0}
+.det dt{color:var(--mute)}
+.det dd{margin:0}
+.tw{overflow-x:auto}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;border-radius:999px;padding:2px 10px;background:#EFECE3;white-space:nowrap}
+.pill::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.st-paid{color:#5F6B57}.st-packing{color:#1E5AA8}.st-out_for_delivery{color:#9A6700}.st-delivered{color:#2E7D32}.st-issue{color:#B3261E}.st-cancelled{color:#757575}
+.stsel{min-height:32px;padding:4px 8px;font-size:13px}
+.muted{color:var(--mute)}
+.note{background:#FFF8D6;border:1px solid #EADF8F;border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.note b{display:block;margin-bottom:4px}
+.err{background:#FDECEA;border:1px solid #F3C1BC;color:#7A1C15;border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--night);color:var(--cream);font-size:12px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .1s}
+.tip b{color:var(--yellow);font-weight:600}
+.list{display:grid;gap:8px}
+.lrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;font-size:13px}
+.lrow .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbar{grid-column:1/-1;height:4px;background:#EFECE3;border-radius:4px;overflow:hidden;margin-top:-4px}
+.lbar i{display:block;height:100%;background:var(--forest);border-radius:4px}
+.compose{grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);align-items:start}
+@media (max-width:860px){.compose{grid-template-columns:1fr}}
+.fld{display:grid;gap:5px;margin-bottom:12px}
+.fld label{font-size:12px;font-weight:500;color:var(--mute)}
+.fld input{width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prev iframe{width:100%;height:760px;border:1px solid var(--line);border-radius:12px;background:#EDEAE0}
+.help{font-size:12px;color:var(--mute);margin:-6px 0 12px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.msg{font-size:13px}
+.msg.ok{color:#2E7D32}.msg.bad{color:var(--bad)}
+.modal{position:fixed;inset:0;background:rgba(15,30,12,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+.modal.on{display:flex}
+.modal .card{max-width:440px;width:100%}
+.modal input{width:100%;margin:10px 0 16px}
+[hidden]{display:none!important}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0 12px}
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="/img/logo-h-light.png" alt="GiftGrid">
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="orders" aria-selected="false">Orders</button>
+    <button role="tab" data-tab="customers" aria-selected="false">Customers</button>
+    <button role="tab" data-tab="visits" aria-selected="false">Visits</button>
+    <button role="tab" data-tab="emails" aria-selected="false">Emails</button>
+  </nav>
+  <span class="who" id="who"></span>
+</header>
+<main>
+  <div class="err" id="fatal" hidden></div>
+  <div class="note" id="setup" hidden></div>
+
+  <!-- OVERVIEW -->
+  <section data-pane="overview">
+    <div class="bar"><h1>Overview</h1><span class="sp"></span>
+      <select id="days" aria-label="Period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select>
+      <button class="btn ghost" id="refresh">Refresh</button></div>
+    <div class="grid tiles" id="tiles"></div>
+    <div class="grid two" style="margin-top:16px">
+      <div class="card"><h2>Revenue by day</h2><div class="chart" id="revChart"></div></div>
+      <div class="card"><h2>Orders to deliver</h2><div id="todo"></div></div>
+    </div>
+    <div class="grid two" style="margin-top:16px">
+      <div class="card"><h2>Best-selling boxes</h2><div class="list" id="topBoxes"></div></div>
+      <div class="card"><h2>How customers heard about us</h2><div class="list" id="heard"></div></div>
+    </div>
+  </section>
+
+  <!-- ORDERS -->
+  <section data-pane="orders" hidden>
+    <div class="bar"><h1>Orders</h1><span class="sp"></span>
+      <input type="search" id="oq" placeholder="Search name, phone, order no." aria-label="Search orders">
+      <select id="ofilter" aria-label="Filter by status"><option value="">All statuses</option></select></div>
+    <div class="card tw"><table><thead><tr><th>Order</th><th>Paid</th><th>Customer</th><th>Recipient</th><th>Delivery</th><th>Items</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody id="otbody"></tbody></table></div>
+    <p class="muted" style="font-size:12px;margin-top:10px">Click a row for full details. Status changes are saved straight away.</p>
+  </section>
+
+  <!-- CUSTOMERS -->
+  <section data-pane="customers" hidden>
+    <div class="bar"><h1>Customers</h1><span class="sp"></span><input type="search" id="cq" placeholder="Search customers" aria-label="Search customers"></div>
+    <div class="card tw"><h2>Buyers <span class="muted" id="ccount"></span></h2><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th class="n">Orders</th><th class="n">Spent</th><th>Last order</th><th>Emails</th></tr></thead><tbody id="ctbody"></tbody></table></div>
+    <div class="grid two" style="margin-top:16px">
+      <div class="card"><h2>Email subscribers <span class="muted" id="scount"></span></h2><div id="subs"></div></div>
+      <div class="card"><h2>Add a subscriber</h2>
+        <p class="muted" style="margin-top:0">Only add people who have asked to receive GiftGrid emails.</p>
+        <div class="fld"><label for="ns_e">Email</label><input type="email" id="ns_e"></div>
+        <div class="fld"><label for="ns_n">First name (optional)</label><input type="text" id="ns_n"></div>
+        <label class="chk"><input type="checkbox" id="ns_ok"> This person asked to receive our emails</label>
+        <div class="acts"><button class="btn" id="ns_btn">Add subscriber</button><span class="msg" id="ns_msg"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISITS -->
+  <section data-pane="visits" hidden>
+    <div class="bar"><h1>Site visits</h1><span class="sp"></span><span class="muted" id="vperiod"></span></div>
+    <div id="vbody"></div>
+  </section>
+
+  <!-- EMAILS -->
+  <section data-pane="emails" hidden>
+    <div class="bar"><h1>Marketing emails</h1><span class="sp"></span><span class="muted" id="ecount"></span></div>
+    <div class="grid compose">
+      <div class="card">
+        <div class="fld"><label for="e_subject">Subject line</label><input type="text" id="e_subject" maxlength="150" placeholder="Christmas hampers: order by 20 December"></div>
+        <div class="fld"><label for="e_pre">Preview text (shows after the subject in the inbox)</label><input type="text" id="e_pre" maxlength="150" placeholder="Same-day delivery across Lagos"></div>
+        <div class="fld"><label for="e_heading">Heading</label><input type="text" id="e_heading" maxlength="150" placeholder="Christmas is 2 weeks away"></div>
+        <div class="fld"><label for="e_body">Message</label><textarea id="e_body" placeholder="Hi there,&#10;&#10;Our Christmas hampers are packed and ready..."></textarea></div>
+        <p class="help">Leave a blank line between paragraphs. **bold**, [link text](https://...) and lines starting with "- " for a list.</p>
+        <div class="fld"><label for="e_img">Image link (optional)</label><input type="url" id="e_img" placeholder="https://giftgrid.com.ng/img/..."></div>
+        <div class="row2">
+          <div class="fld"><label for="e_bt">Button text (optional)</label><input type="text" id="e_bt" maxlength="60" placeholder="Shop Christmas hampers"></div>
+          <div class="fld"><label for="e_bu">Button link</label><input type="url" id="e_bu" placeholder="https://giftgrid.com.ng/christmas-hampers/"></div>
+        </div>
+        <div class="acts"><button class="btn ghost" id="e_test">Send me a test</button><button class="btn y" id="e_send">Send to all subscribers</button><span class="msg" id="e_msg"></span></div>
+      </div>
+      <div class="prev"><iframe id="e_prev" title="Email preview"></iframe></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Sent campaigns</h2><div id="camps"></div></div>
+  </section>
+</main>
+
+<div class="modal" id="confirm" role="dialog" aria-modal="true" aria-labelledby="cf_t"><div class="card">
+  <h2 id="cf_t">Send this email?</h2>
+  <p id="cf_d" style="margin:0"></p>
+  <p class="muted" style="font-size:13px">This cannot be undone. Type <b>SEND</b> to confirm.</p>
+  <input type="text" id="cf_in" autocomplete="off" aria-label="Type SEND to confirm">
+  <div class="acts"><button class="btn y" id="cf_go" disabled>Send now</button><button class="btn ghost" id="cf_x">Cancel</button><span class="msg" id="cf_msg"></span></div>
+</div></div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const naira = n => '₦' + Math.round(n || 0).toLocaleString('en-NG');
+  const num = n => Math.round(n || 0).toLocaleString('en-NG');
+  const dt = s => s ? new Date(s).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }) : '';
+  const dshort = s => s ? new Date(s + (s.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' }) : '';
+  const lagosDay = s => new Date(s).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+  const STATUS = { paid: 'New (paid)', packing: 'Packing', out_for_delivery: 'Out for delivery', delivered: 'Delivered', issue: 'Problem', cancelled: 'Cancelled' };
+  const S = { me: null, orders: [], subs: null, visits: null, open: null };
+
+  async function api(path, opts) {
+    const r = await fetch('/api/admin/' + path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opts || {}));
+    const ct = r.headers.get('content-type') || '';
+    const body = ct.includes('json') ? await r.json().catch(() => ({})) : await r.text();
+    if (!r.ok) { const e = new Error((body && body.message) || 'Request failed (' + r.status + ')'); e.status = r.status; throw e; }
+    return body;
+  }
+  const days = () => parseInt($('days').value, 10);
+
+  // ---------- tabs ----------
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+  function show(t) {
+    document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+    document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t);
+    try { history.replaceState(null, '', '#' + t); } catch (e) {}
+    if (t === 'visits' && !S.visits) loadVisits();
+    if ((t === 'customers' || t === 'emails') && !S.subs) loadSubs();
+    if (t === 'emails') { preview(); loadCamps(); }
+  }
+
+  // ---------- charts (single series bars with hover) ----------
+  function bars(el, data, fmt) {
+    if (!data.length) { el.innerHTML = '<div class="empty">No data for this period.</div>'; return; }
+    const W = 640, H = 200, P = { l: 44, r: 6, t: 10, b: 24 };
+    const max = Math.max(1, ...data.map(d => d.v));
+    const step = niceStep(max), top = Math.ceil(max / step) * step;
+    const iw = W - P.l - P.r, ih = H - P.t - P.b, bw = iw / data.length, gap = Math.min(2, bw * .2);
+    let g = '';
+    for (let y = 0; y <= top; y += step) { const yy = P.t + ih - y / top * ih; g += `<line x1="${P.l}" x2="${W - P.r}" y1="${yy}" y2="${yy}" stroke="#EFECE3"/><text x="${P.l - 6}" y="${yy + 4}" text-anchor="end" font-size="10" fill="#5F6B57">${esc(short(y))}</text>`; }
+    const every = Math.ceil(data.length / 7);
+    data.forEach((d, i) => {
+      const h = d.v / top * ih, x = P.l + i * bw + gap / 2, w = Math.max(1, bw - gap), y = P.t + ih - h, r = Math.min(4, w / 2, h);
+      if (h > 0) g += `<path d="M${x},${P.t + ih}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${P.t + ih}Z" fill="#2C4A24"/>`;
+      g += `<rect class="hit" data-i="${i}" x="${P.l + i * bw}" y="${P.t}" width="${bw}" height="${ih}" fill="transparent"/>`;
+      if (i % every === 0) g += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#5F6B57">${esc(dshort(d.k))}</text>`;
+    });
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${P.t + ih}" y2="${P.t + ih}" stroke="#C9C5B8"/>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar chart">${g}</svg><div class="tip"></div>`;
+    const tip = el.querySelector('.tip'), svg = el.querySelector('svg');
+    svg.addEventListener('mousemove', e => {
+      const t = e.target.closest('.hit'); if (!t) { tip.style.opacity = 0; return; }
+      const d = data[+t.dataset.i], b = el.getBoundingClientRect(), rr = t.getBoundingClientRect();
+      tip.innerHTML = esc(dshort(d.k)) + ' · <b>' + esc(fmt(d.v)) + '</b>' + (d.x ? ' · ' + esc(d.x) : '');
+      tip.style.left = (rr.left - b.left + rr.width / 2) + 'px'; tip.style.top = (e.clientY - b.top) + 'px'; tip.style.opacity = 1;
+    });
+    svg.addEventListener('mouseleave', () => tip.style.opacity = 0);
+  }
+  function niceStep(max) { const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+  function short(n) { return n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + 'm' : n >= 1e3 ? (n / 1e3).toFixed(n % 1e3 ? 1 : 0) + 'k' : String(n); }
+  function fillDays(map, n) { const out = []; for (let i = n - 1; i >= 0; i--) { const k = lagosDay(Date.now() - i * 864e5); out.push(Object.assign({ k, v: 0 }, map[k] || {})); } return out; }
+  function list(el, rows, fmt) {
+    if (!rows.length) { el.innerHTML = '<div class="empty">Nothing yet.</div>'; return; }
+    const max = Math.max(...rows.map(r => r[1]));
+    el.innerHTML = rows.map(r => `<div class="lrow"><span class="t" title="${esc(r[0])}">${esc(r[0])}</span><span class="n">${esc(fmt ? fmt(r[1]) : num(r[1]))}</span><span class="lbar"><i style="width:${(r[1] / max * 100).toFixed(1)}%"></i></span></div>`).join('');
+  }
+
+  // ---------- orders ----------
+  async function loadOrders() {
+    const d = days();
+    $('tiles').innerHTML = '<div class="card empty">Loading…</div>';
+    try { S.orders = (await api('orders?days=' + Math.max(d, 90))).orders; }
+    catch (e) { return fail(e, 'tiles'); }
+    renderOverview(); renderOrders(); renderCustomers();
+  }
+  function inPeriod(o) { return new Date(o.paid_at) >= new Date(Date.now() - days() * 864e5); }
+  function renderOverview() {
+    const os = S.orders.filter(inPeriod), rev = os.reduce((t, o) => t + o.amount, 0);
+    const pending = S.orders.filter(o => !['delivered', 'cancelled'].includes(o.status));
+    const emails = new Set(os.map(o => o.email.toLowerCase()));
+    const tiles = [
+      ['Revenue', naira(rev), os.length + ' paid orders'],
+      ['Average order', naira(os.length ? rev / os.length : 0), 'including delivery'],
+      ['Customers', num(emails.size), 'unique buyers'],
+      ['To deliver', num(pending.length), 'not yet marked delivered'],
+      ['Subscribers', S.subs ? num(S.subs.length) : '…', 'email list'],
+      ['Visits', S.visits && S.visits.configured ? num(S.visits.daily.reduce((t, x) => t + x.visits, 0)) : '–', S.visits && !S.visits.configured ? 'not connected yet' : 'this period'],
+    ];
+    $('tiles').innerHTML = tiles.map(t => `<div class="card tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('');
+    const map = {}; os.forEach(o => { const k = lagosDay(o.paid_at); map[k] = map[k] || { v: 0, c: 0 }; map[k].v += o.amount; map[k].c++; });
+    bars($('revChart'), fillDays(map, Math.min(days(), 90)).map(d => ({ k: d.k, v: d.v, x: d.c ? d.c + ' order' + (d.c > 1 ? 's' : '') : '' })), naira);
+    const todo = pending.slice().sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).slice(0, 8);
+    $('todo').innerHTML = todo.length ? '<table><tbody>' + todo.map(o => `<tr><td><b>${esc(o.recipient || o.buyer)}</b><br><span class="muted">${esc(o.items.map(i => i.qty + '× ' + i.name).join(', '))}</span></td><td>${esc(dshort(o.date))}<br><span class="muted">${esc(o.slot)}</span></td><td><span class="pill st-${o.status}">${STATUS[o.status]}</span></td></tr>`).join('') + '</tbody></table>' : '<div class="empty">All orders delivered.</div>';
+    const box = {}; os.forEach(o => o.items.forEach(i => box[i.name] = (box[i.name] || 0) + (i.qty || 1)));
+    list($('topBoxes'), Object.entries(box).sort((a, b) => b[1] - a[1]).slice(0, 8), n => n + ' sold');
+    const h = {}; os.forEach(o => { const k = o.heard_from || 'Not given'; h[k] = (h[k] || 0) + 1; });
+    list($('heard'), Object.entries(h).sort((a, b) => b[1] - a[1]).slice(0, 8), n => n + (n > 1 ? ' orders' : ' order'));
+  }
+  $('ofilter').innerHTML += Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('oq').addEventListener('input', renderOrders); $('ofilter').addEventListener('change', renderOrders);
+  function renderOrders() {
+    const q = $('oq').value.trim().toLowerCase(), f = $('ofilter').value;
+    const rows = S.orders.filter(o => (!f || o.status === f) && (!q || [o.order_id, o.ref, o.buyer, o.email, o.buyer_phone, o.recipient, o.recipient_phone, o.address].join(' ').toLowerCase().includes(q)));
+    if (!rows.length) { $('otbody').innerHTML = '<tr><td colspan="8" class="empty">No orders found.</td></tr>'; return; }
+    $('otbody').innerHTML = rows.map(o => {
+      const det = S.open === o.ref ? `<tr class="det"><td colspan="8"><dl>
+        <dt>Order no.</dt><dd>${esc(o.order_id)} <span class="muted">(Paystack ref ${esc(o.ref)}, ${esc(o.channel)})</span></dd>
+        <dt>Buyer</dt><dd>${esc(o.buyer)} · ${esc(o.buyer_phone)} · <a href="mailto:${esc(o.email)}">${esc(o.email)}</a></dd>
+        <dt>Recipient</dt><dd>${esc(o.recipient)} · ${esc(o.recipient_phone)}${o.recipient_phone ? ` · <a href="https://wa.me/${esc(o.recipient_phone.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</dd>
+        <dt>Address</dt><dd>${esc(o.address)} ${o.zone ? '<span class="muted">(' + esc(o.zone) + ')</span>' : ''}</dd>
+        <dt>Delivery</dt><dd>${esc(o.date)} ${esc(o.slot)}${o.backup_contact ? ' · backup contact ' + esc(o.backup_contact) : ''}</dd>
+        <dt>Items</dt><dd>${o.items.map(i => esc(i.qty + '× ' + i.name + (i.price ? ' @ ' + naira(i.price) : ''))).join('<br>') || '<span class="muted">Not recorded</span>'}</dd>
+        <dt>Delivery fee</dt><dd>${naira(o.delivery_fee)}</dd>
+        <dt>Card message</dt><dd>${esc(o.card_message) || '<span class="muted">None</span>'}</dd>
+        <dt>Instructions</dt><dd>${esc(o.instructions) || '<span class="muted">None</span>'}</dd>
+        <dt>Heard about us</dt><dd>${esc([o.heard_from, o.utm].filter(Boolean).join(' · ')) || '<span class="muted">Not given</span>'}</dd>
+        <dt>Marketing emails</dt><dd>${o.opt_in ? 'Opted in' : 'No'}</dd>
+        ${o.status_at ? `<dt>Status updated</dt><dd>${esc(dt(o.status_at))}</dd>` : ''}
+      </dl></td></tr>` : '';
+      return `<tr class="ord" data-ref="${esc(o.ref)}"><td><b>${esc(o.order_id)}</b>${o.online ? '' : '<br><span class="muted">not from site</span>'}</td><td>${esc(dt(o.paid_at))}</td><td>${esc(o.buyer)}<br><span class="muted">${esc(o.buyer_phone || o.email)}</span></td><td>${esc(o.recipient)}</td><td>${esc(dshort(o.date))}<br><span class="muted">${esc(o.slot)}</span></td><td>${esc(o.items.map(i => i.qty + '× ' + i.name).join(', '))}</td><td class="n">${naira(o.amount)}</td>
+        <td><select class="stsel" data-ref="${esc(o.ref)}" aria-label="Status for ${esc(o.order_id)}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${v}</option>`).join('')}</select></td></tr>${det}`;
+    }).join('');
+  }
+  $('otbody').addEventListener('click', e => {
+    if (e.target.closest('select,a')) return;
+    const tr = e.target.closest('tr.ord'); if (!tr) return;
+    S.open = S.open === tr.dataset.ref ? null : tr.dataset.ref; renderOrders();
+  });
+  $('otbody').addEventListener('change', async e => {
+    const s = e.target.closest('.stsel'); if (!s) return;
+    const o = S.orders.find(x => x.ref === s.dataset.ref), prev = o.status;
+    s.disabled = true;
+    try { const r = await api('status', { method: 'POST', body: JSON.stringify({ ref: o.ref, status: s.value }) }); o.status = r.status; o.status_at = r.at; renderOverview(); }
+    catch (err) { s.value = prev; showErr('Could not save the status: ' + err.message); }
+    s.disabled = false;
+  });
+
+  // ---------- customers ----------
+  $('cq').addEventListener('input', renderCustomers);
+  function renderCustomers() {
+    const by = {};
+    S.orders.forEach(o => {
+      const k = (o.email || o.buyer_phone || o.buyer).toLowerCase();
+      const c = by[k] = by[k] || { name: o.buyer, email: o.email, phone: o.buyer_phone, n: 0, spent: 0, last: o.paid_at, opt: false };
+      c.n++; c.spent += o.amount; if (o.paid_at > c.last) c.last = o.paid_at; c.opt = c.opt || o.opt_in;
+    });
+    const subs = new Set((S.subs || []).filter(s => !s.unsubscribed).map(s => s.email.toLowerCase()));
+    const q = $('cq').value.trim().toLowerCase();
+    const rows = Object.values(by).filter(c => !q || [c.name, c.email, c.phone].join(' ').toLowerCase().includes(q)).sort((a, b) => b.spent - a.spent);
+    $('ccount').textContent = '(' + Object.keys(by).length + ', last ' + Math.max(days(), 90) + ' days)';
+    $('ctbody').innerHTML = rows.length ? rows.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.email)}</td><td>${esc(c.phone)}</td><td class="n">${c.n}</td><td class="n">${naira(c.spent)}</td><td>${esc(dt(c.last))}</td><td>${subs.has((c.email || '').toLowerCase()) ? '<span class="pill st-delivered">Subscribed</span>' : '<span class="muted">No</span>'}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">No customers yet.</td></tr>';
+  }
+  async function loadSubs() {
+    $('subs').innerHTML = '<div class="empty">Loading…</div>';
+    try {
+      S.subs = (await api('subscribers')).contacts || [];
+      const active = S.subs.filter(s => !s.unsubscribed);
+      $('scount').textContent = '(' + active.length + ' active)'; $('ecount').textContent = active.length + (active.length === 1 ? ' subscriber' : ' subscribers') + ' will receive campaigns';
+      $('subs').innerHTML = S.subs.length ? '<div class="tw"><table><thead><tr><th>Email</th><th>Name</th><th>Joined</th><th>Status</th></tr></thead><tbody>' + S.subs.slice(0, 300).map(s => `<tr><td>${esc(s.email)}</td><td>${esc(s.first_name)}</td><td>${esc(dt(s.created_at))}</td><td>${s.unsubscribed ? '<span class="muted">Unsubscribed</span>' : 'Active'}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="empty">No subscribers yet. People join from the website footer or by ticking the box at checkout.</div>';
+      renderCustomers(); if (S.orders.length) renderOverview();
+    } catch (e) { $('subs').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; $('ecount').textContent = ''; }
+  }
+  $('ns_btn').addEventListener('click', async () => {
+    const m = $('ns_msg'); m.className = 'msg';
+    if (!$('ns_ok').checked) { m.textContent = 'Please confirm they asked for our emails.'; m.className = 'msg bad'; return; }
+    $('ns_btn').disabled = true; m.textContent = 'Adding…';
+    try { await api('subscribers', { method: 'POST', body: JSON.stringify({ email: $('ns_e').value, first_name: $('ns_n').value }) }); m.textContent = 'Added.'; m.className = 'msg ok'; $('ns_e').value = $('ns_n').value = ''; $('ns_ok').checked = false; loadSubs(); }
+    catch (e) { m.textContent = e.message; m.className = 'msg bad'; }
+    $('ns_btn').disabled = false;
+  });
+
+  // ---------- visits ----------
+  async function loadVisits() {
+    $('vbody').innerHTML = '<div class="card empty">Loading…</div>';
+    $('vperiod').textContent = $('days').selectedOptions[0].textContent;
+    try { S.visits = await api('visits?days=' + days()); }
+    catch (e) { $('vbody').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; return; }
+    const v = S.visits;
+    if (!v.configured) { $('vbody').innerHTML = '<div class="note"><b>Site visits are not connected yet.</b>Turn on Cloudflare Web Analytics for the site and add CF_API_TOKEN, CF_ACCOUNT_ID and CF_WA_SITE_TAG in the Cloudflare Pages settings. Your Google Analytics data is still available at <a href="https://analytics.google.com" target="_blank" rel="noopener">analytics.google.com</a>.</div>'; return; }
+    const tv = v.daily.reduce((t, x) => t + x.visits, 0), tp = v.daily.reduce((t, x) => t + x.views, 0);
+    const os = S.orders.filter(inPeriod).length;
+    $('vbody').innerHTML = `<div class="grid tiles"><div class="card tile"><div class="k">Visits</div><div class="v">${num(tv)}</div><div class="s">sessions</div></div><div class="card tile"><div class="k">Page views</div><div class="v">${num(tp)}</div><div class="s">${tv ? (tp / tv).toFixed(1) : 0} pages per visit</div></div><div class="card tile"><div class="k">Orders per 100 visits</div><div class="v">${tv ? (os / tv * 100).toFixed(1) : '0'}</div><div class="s">${os} orders this period</div></div></div>
+      <div class="card" style="margin-top:16px"><h2>Visits by day</h2><div class="chart" id="vChart"></div></div>
+      <div class="grid two" style="margin-top:16px"><div class="card"><h2>Top pages</h2><div class="list" id="vPages"></div></div><div class="card"><h2>Where visitors came from</h2><div class="list" id="vRefs"></div></div>
+      <div class="card"><h2>Countries</h2><div class="list" id="vCountries"></div></div><div class="card"><h2>Devices</h2><div class="list" id="vDevices"></div></div></div>`;
+    const map = {}; v.daily.forEach(d => map[d.date] = { v: d.visits, x: num(d.views) + ' page views' });
+    bars($('vChart'), fillDays(map, Math.min(days(), 90)), n => num(n) + ' visits');
+    list($('vPages'), v.pages.map(p => [p.path, p.views]), n => num(n) + ' views');
+    list($('vRefs'), v.referrers.map(p => [p.host, p.visits]));
+    list($('vCountries'), v.countries.map(p => [p.name, p.visits]));
+    list($('vDevices'), v.devices.map(p => [p.type, p.visits]));
+    renderOverview();
+  }
+
+  // ---------- emails ----------
+  const F = () => ({ subject: $('e_subject').value, preheader: $('e_pre').value, heading: $('e_heading').value, body: $('e_body').value, image: $('e_img').value, buttonText: $('e_bt').value, buttonUrl: $('e_bu').value });
+  const DRAFT = 'gg_admin_draft';
+  try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d) { $('e_subject').value = d.subject || ''; $('e_pre').value = d.preheader || ''; $('e_heading').value = d.heading || ''; $('e_body').value = d.body || ''; $('e_img').value = d.image || ''; $('e_bt').value = d.buttonText || ''; $('e_bu').value = d.buttonUrl || ''; } } catch (e) {}
+  let pt;
+  ['e_subject', 'e_pre', 'e_heading', 'e_body', 'e_img', 'e_bt', 'e_bu'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(pt); pt = setTimeout(preview, 400); try { localStorage.setItem(DRAFT, JSON.stringify(F())); } catch (e) {} }));
+  async function preview() {
+    try { const f = F(); if (!f.heading && !f.body) f.heading = 'Your heading', f.body = 'Your message will appear here.'; $('e_prev').srcdoc = await api('email/preview', { method: 'POST', body: JSON.stringify(f) }); } catch (e) {}
+  }
+  function check() { const f = F(); if (!f.subject.trim() || !f.heading.trim() || !f.body.trim()) return 'Add a subject, heading and message first.'; if (f.buttonText && !/^https?:\/\//.test(f.buttonUrl)) return 'Add a full button link starting with https://'; return ''; }
+  $('e_test').addEventListener('click', async () => {
+    const m = $('e_msg'), bad = check(); m.className = 'msg bad'; if (bad) { m.textContent = bad; return; }
+    $('e_test').disabled = true; m.className = 'msg'; m.textContent = 'Sending test…';
+    try { const r = await api('email/test', { method: 'POST', body: JSON.stringify(F()) }); m.textContent = 'Test sent to ' + r.to + '.'; m.className = 'msg ok'; }
+    catch (e) { m.textContent = e.message; m.className = 'msg bad'; }
+    $('e_test').disabled = false;
+  });
+  $('e_send').addEventListener('click', () => {
+    const m = $('e_msg'), bad = check(); if (bad) { m.textContent = bad; m.className = 'msg bad'; return; }
+    const n = S.subs ? S.subs.filter(s => !s.unsubscribed).length : null;
+    $('cf_d').innerHTML = '“' + esc(F().subject) + '” will go to ' + (n == null ? 'all subscribers' : '<b>' + n + ' subscriber' + (n === 1 ? '' : 's') + '</b>') + '.';
+    $('cf_in').value = ''; $('cf_go').disabled = true; $('cf_msg').textContent = ''; $('confirm').classList.add('on'); $('cf_in').focus();
+  });
+  $('cf_in').addEventListener('input', () => $('cf_go').disabled = $('cf_in').value.trim() !== 'SEND');
+  $('cf_x').addEventListener('click', () => $('confirm').classList.remove('on'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('confirm').classList.remove('on'); });
+  $('cf_go').addEventListener('click', async () => {
+    $('cf_go').disabled = true; $('cf_msg').className = 'msg'; $('cf_msg').textContent = 'Sending…';
+    try {
+      await api('email/send', { method: 'POST', body: JSON.stringify(Object.assign(F(), { confirm: 'SEND' })) });
+      $('confirm').classList.remove('on'); $('e_msg').textContent = 'Campaign sent.'; $('e_msg').className = 'msg ok';
+      try { localStorage.removeItem(DRAFT); } catch (e) {}
+      loadCamps();
+    } catch (e) { $('cf_msg').textContent = e.message; $('cf_msg').className = 'msg bad'; $('cf_go').disabled = false; }
+  });
+  async function loadCamps() {
+    try { const c = (await api('campaigns')).campaigns; $('camps').innerHTML = c.length ? '<table><thead><tr><th>Sent</th><th>Subject</th><th>By</th></tr></thead><tbody>' + c.map(x => `<tr><td>${esc(dt(x.at))}</td><td>${esc(x.subject)}</td><td>${esc(x.by)}</td></tr>`).join('') + '</tbody></table>' : '<div class="empty">No campaigns sent yet.</div>'; }
+    catch (e) { $('camps').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+  }
+
+  // ---------- boot ----------
+  function showErr(m) { $('fatal').textContent = m; $('fatal').hidden = false; setTimeout(() => $('fatal').hidden = true, 6000); }
+  function fail(e, el) { $(el).innerHTML = '<div class="err" style="grid-column:1/-1">' + esc(e.message) + '</div>'; }
+  $('days').addEventListener('change', () => { S.visits = null; loadOrders(); if (!$('vbody').closest('[data-pane]').hidden) loadVisits(); else loadVisitsQuiet(); });
+  $('refresh').addEventListener('click', () => { S.visits = null; S.subs = null; boot(); });
+  async function loadVisitsQuiet() { try { S.visits = await api('visits?days=' + days()); renderOverview(); } catch (e) {} }
+  async function boot() {
+    try { S.me = await api('me'); }
+    catch (e) {
+      $('setup').innerHTML = '<b>' + esc(e.message) + '</b>' + (e.status === 503 ? 'The dashboard is locked until Cloudflare Access is set up for /admin. No data can be read until then.' : e.status === 403 ? 'Ask the owner to add your email to ADMIN_EMAILS.' : 'Reload the page to sign in again.');
+      $('setup').hidden = false; document.querySelectorAll('[data-pane]').forEach(p => p.hidden = true); return;
+    }
+    $('who').textContent = S.me.email;
+    const miss = []; if (!S.me.kv) miss.push('GG_KV store (needed to save order statuses and campaign history)'); if (!S.me.visits) miss.push('Cloudflare Web Analytics keys (for site visits)'); if (!S.me.resend) miss.push('RESEND_API_KEY');
+    if (miss.length) { $('setup').innerHTML = '<b>Almost there.</b>Still to connect: ' + miss.map(esc).join('; ') + '.'; $('setup').hidden = false; }
+    loadOrders(); loadSubs(); loadVisitsQuiet();
+    const t = (location.hash || '').slice(1); if (t && document.querySelector('[data-pane="' + t + '"]')) show(t);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

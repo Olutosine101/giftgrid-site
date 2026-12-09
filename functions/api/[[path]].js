@@ -16,6 +16,7 @@ export async function onRequest({ request, env, params }) {
 
   // Settings/secrets from Cloudflare -> process.env, before any handler module is loaded.
   for (const [k, v] of Object.entries(env)) if (typeof v === 'string') process.env[k] = v;
+  globalThis.__GG_ENV = env;
 
   const url = new URL(request.url);
   const headers = Object.fromEntries([...request.headers].map(([k, v]) => [k.toLowerCase(), v]));

@@ -50,6 +50,7 @@ exports.handler = async event => {
     date: clean(b.date, 10), slot: clean(b.slot, 40), backup_contact: clean(b.backup_contact, 20),
     card_message: clean(b.card_message, 280), instructions: clean(b.instructions, 280),
     heard_from: clean(b.heard_from, 40), utm: clean(b.utm, 120),
+    marketing_opt_in: b.marketing_opt_in === true,
     // for Meta Conversions API matching (see _meta.js); never shown to anyone
     fbp: clean(b.fbp, 120), fbc: clean(b.fbc, 200),
     ip: clean((event.headers['x-nf-client-connection-ip'] || event.headers['x-forwarded-for'] || '').split(',')[0], 64),

@@ -185,3 +185,21 @@ button.mdl-alt{background:transparent;font:inherit;font-weight:500;cursor:pointe
 
 /* Hugeicons (stroke rounded): inline svg sizing */
 .mdl-x svg{display:block;margin:auto}.ga-step button svg{display:block}.gg-fab svg{display:block;flex:none}
+
+/* Footer newsletter sign-up */
+.nl{margin:16px 0 0;max-width:320px}
+.nl-l{display:block;font-size:13px;color:inherit;opacity:.85;margin-bottom:8px}
+.nl-row{display:flex;gap:6px}
+.nl-row input[type=email]{flex:1;min-width:0;height:42px;padding:0 14px;border-radius:999px;border:1px solid rgba(244,241,232,.25);background:rgba(244,241,232,.06);color:#F4F1E8;font:inherit;font-size:14px}
+.nl-row input[type=email]::placeholder{color:rgba(244,241,232,.55)}
+.nl-row input[type=email]:focus{outline:2px solid #9DC73C;outline-offset:1px}
+.nl-row button{height:42px;padding:0 18px;border:0;border-radius:999px;background:#F7EA2C;color:#0F1E0C;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.nl-row button:disabled{opacity:.6;cursor:default}
+.nl-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
+.nl-msg{margin:8px 0 0!important;font-size:13px;min-height:0}
+.nl-msg:empty{display:none}
+.nl-msg.ok{color:#9DC73C}.nl-msg.bad{color:#F7EA2C}
+.nl-s{display:block;margin-top:6px;font-size:12px;opacity:.65}
+.nl-s a{color:inherit}
+.co .chk.optin{align-items:flex-start;font-size:13px;line-height:1.45;margin-top:10px}
+.co .chk.optin input{margin-top:1px;flex:none}
