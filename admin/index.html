@@ -59,7 +59,9 @@ textarea{width:100%;min-height:200px;resize:vertical;line-height:1.5}
 .tile .s{font-size:12px;color:var(--mute);margin-top:4px}
 table{width:100%;border-collapse:collapse}
 th{text-align:left;font-size:12px;font-weight:500;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:10px;border-bottom:1px solid #EFECE3;vertical-align:top}
+td{padding:10px;border-bottom:1px solid #EFECE3;vertical-align:middle}
+td.act{text-align:right;width:1%;white-space:nowrap}
+.det td{vertical-align:top}
 td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 tr.ord{cursor:pointer}
 tr.ord:hover td{background:#FAF8F2}
@@ -371,7 +373,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
     const q = $('cq').value.trim().toLowerCase();
     const rows = Object.values(by).filter(c => !q || [c.name, c.email, c.phone].join(' ').toLowerCase().includes(q)).sort((a, b) => b.spent - a.spent);
     $('ccount').textContent = '(' + Object.keys(by).length + ', last ' + Math.max(days(), 90) + ' days)';
-    $('ctbody').innerHTML = rows.length ? rows.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.email)}</td><td>${esc(c.phone)}</td><td class="n">${c.n}</td><td class="n">${naira(c.spent)}</td><td>${esc(dt(c.last))}</td><td>${subs.has((c.email || '').toLowerCase()) ? '<span class="pill st-delivered">Subscribed</span>' : '<span class="muted">No</span>'}</td><td>${c.email ? `<button class="btn ghost sm" data-mail="${esc(c.email)}" data-name="${esc(c.name)}">Email</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No customers yet.</td></tr>';
+    $('ctbody').innerHTML = rows.length ? rows.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.email)}</td><td>${esc(c.phone)}</td><td class="n">${c.n}</td><td class="n">${naira(c.spent)}</td><td>${esc(dt(c.last))}</td><td>${subs.has((c.email || '').toLowerCase()) ? '<span class="pill st-delivered">Subscribed</span>' : '<span class="muted">No</span>'}</td><td class="act">${c.email ? `<button class="btn ghost sm" data-mail="${esc(c.email)}" data-name="${esc(c.name)}">Email</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No customers yet.</td></tr>';
   }
   async function loadSubs() {
     $('subs').innerHTML = '<div class="empty">Loading…</div>';
