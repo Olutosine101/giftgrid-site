@@ -87,6 +87,22 @@ tr.det td{background:#FAF8F2;font-size:13px}
 .modal input{width:100%;margin:10px 0 16px}
 [hidden]{display:none!important}
 .empty{padding:28px;text-align:center;color:var(--mute)}
+.seg{display:inline-flex;justify-self:start;background:#EFECE3;border-radius:999px;padding:3px;margin-bottom:14px}
+.seg button{border:0;background:none;border-radius:999px;padding:7px 14px;font-weight:500;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.pick{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:14px;position:relative}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#EEF2E4;border-radius:999px;padding:4px 6px 4px 12px;font-size:13px}
+.chip.ns{background:#FFF4D6}
+.chip button{border:0;background:none;cursor:pointer;width:22px;height:22px;border-radius:50%;line-height:1;font-size:15px;color:var(--mute)}
+.chip button:hover{background:rgba(0,0,0,.06)}
+.pick input{border:0;outline:0;min-height:34px;padding:4px 6px;flex:1;min-width:180px}
+.sugg{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(15,30,12,.08);max-height:260px;overflow:auto;z-index:4}
+.sugg div{padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.sugg div:hover,.sugg div.on{background:#F4F1E8}
+.sugg small{color:var(--mute)}
+.pickhint{font-size:12px;color:var(--mute);margin:-8px 0 14px}
+.btn.sm{padding:4px 12px;min-height:30px;font-size:12px}
 .chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0 12px}
 </style>
 </head>
@@ -134,7 +150,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
   <!-- CUSTOMERS -->
   <section data-pane="customers" hidden>
     <div class="bar"><h1>Customers</h1><span class="sp"></span><input type="search" id="cq" placeholder="Search customers" aria-label="Search customers"></div>
-    <div class="card tw"><h2>Buyers <span class="muted" id="ccount"></span></h2><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th class="n">Orders</th><th class="n">Spent</th><th>Last order</th><th>Emails</th></tr></thead><tbody id="ctbody"></tbody></table></div>
+    <div class="card tw"><h2>Buyers <span class="muted" id="ccount"></span></h2><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th class="n">Orders</th><th class="n">Spent</th><th>Last order</th><th>Emails</th><th></th></tr></thead><tbody id="ctbody"></tbody></table></div>
     <div class="grid two" style="margin-top:16px">
       <div class="card"><h2>Email subscribers <span class="muted" id="scount"></span></h2><div id="subs"></div></div>
       <div class="card"><h2>Add a subscriber</h2>
@@ -158,6 +174,11 @@ tr.det td{background:#FAF8F2;font-size:13px}
     <div class="bar"><h1>Marketing emails</h1><span class="sp"></span><span class="muted" id="ecount"></span></div>
     <div class="grid compose">
       <div class="card">
+        <div class="fld"><label>Send to</label><div class="seg" role="group" aria-label="Send to"><button type="button" data-mode="all" aria-pressed="true">All subscribers</button><button type="button" data-mode="pick" aria-pressed="false">Chosen people</button></div></div>
+        <div id="pickWrap" hidden>
+          <div class="pick" id="pick"><div class="chips" id="chips"><input id="pickIn" type="text" placeholder="Search customers and subscribers, or type an email" autocomplete="off" aria-label="Add a recipient"></div><div class="sugg" id="sugg" hidden></div></div>
+          <p class="pickhint" id="pickHint">Each person gets their own copy with an unsubscribe link. Anyone who unsubscribed is skipped automatically.</p>
+        </div>
         <div class="fld"><label for="e_subject">Subject line</label><input type="text" id="e_subject" maxlength="150" placeholder="Christmas hampers: order by 20 December"></div>
         <div class="fld"><label for="e_pre">Preview text (shows after the subject in the inbox)</label><input type="text" id="e_pre" maxlength="150" placeholder="Same-day delivery across Lagos"></div>
         <div class="fld"><label for="e_heading">Heading</label><input type="text" id="e_heading" maxlength="150" placeholder="Christmas is 2 weeks away"></div>
@@ -335,7 +356,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
     const q = $('cq').value.trim().toLowerCase();
     const rows = Object.values(by).filter(c => !q || [c.name, c.email, c.phone].join(' ').toLowerCase().includes(q)).sort((a, b) => b.spent - a.spent);
     $('ccount').textContent = '(' + Object.keys(by).length + ', last ' + Math.max(days(), 90) + ' days)';
-    $('ctbody').innerHTML = rows.length ? rows.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.email)}</td><td>${esc(c.phone)}</td><td class="n">${c.n}</td><td class="n">${naira(c.spent)}</td><td>${esc(dt(c.last))}</td><td>${subs.has((c.email || '').toLowerCase()) ? '<span class="pill st-delivered">Subscribed</span>' : '<span class="muted">No</span>'}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">No customers yet.</td></tr>';
+    $('ctbody').innerHTML = rows.length ? rows.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.email)}</td><td>${esc(c.phone)}</td><td class="n">${c.n}</td><td class="n">${naira(c.spent)}</td><td>${esc(dt(c.last))}</td><td>${subs.has((c.email || '').toLowerCase()) ? '<span class="pill st-delivered">Subscribed</span>' : '<span class="muted">No</span>'}</td><td>${c.email ? `<button class="btn ghost sm" data-mail="${esc(c.email)}" data-name="${esc(c.name)}">Email</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No customers yet.</td></tr>';
   }
   async function loadSubs() {
     $('subs').innerHTML = '<div class="empty">Loading…</div>';
@@ -398,8 +419,11 @@ tr.det td{background:#FAF8F2;font-size:13px}
   });
   $('e_send').addEventListener('click', () => {
     const m = $('e_msg'), bad = check(); if (bad) { m.textContent = bad; m.className = 'msg bad'; return; }
-    const n = S.subs ? S.subs.filter(s => !s.unsubscribed).length : null;
-    $('cf_d').innerHTML = '“' + esc(F().subject) + '” will go to ' + (n == null ? 'all subscribers' : '<b>' + n + ' subscriber' + (n === 1 ? '' : 's') + '</b>') + '.';
+    if (MODE === 'pick' && !PICK.size) { m.textContent = 'Add at least one person to send to.'; m.className = 'msg bad'; $('pickIn').focus(); return; }
+    if (MODE === 'pick' && PICK.size > 100) { m.textContent = 'Up to 100 people at a time.'; m.className = 'msg bad'; return; }
+    const n = MODE === 'pick' ? PICK.size : S.subs ? S.subs.filter(s => !s.unsubscribed).length : null;
+    const who = MODE === 'pick' ? (PICK.size <= 3 ? [...PICK.values()].map(p => esc(p.name || p.email)).join(', ') : '<b>' + n + ' people</b>') : (n == null ? 'all subscribers' : '<b>' + n + ' subscriber' + (n === 1 ? '' : 's') + '</b>');
+    $('cf_d').innerHTML = '“' + esc(F().subject) + '” will go to ' + who + '.';
     $('cf_in').value = ''; $('cf_go').disabled = true; $('cf_msg').textContent = ''; $('confirm').classList.add('on'); $('cf_in').focus();
   });
   $('cf_in').addEventListener('input', () => $('cf_go').disabled = $('cf_in').value.trim() !== 'SEND');
@@ -408,16 +432,61 @@ tr.det td{background:#FAF8F2;font-size:13px}
   $('cf_go').addEventListener('click', async () => {
     $('cf_go').disabled = true; $('cf_msg').className = 'msg'; $('cf_msg').textContent = 'Sending…';
     try {
-      await api('email/send', { method: 'POST', body: JSON.stringify(Object.assign(F(), { confirm: 'SEND' })) });
-      $('confirm').classList.remove('on'); $('e_msg').textContent = 'Campaign sent.'; $('e_msg').className = 'msg ok';
+      let done = 'Campaign sent.';
+      if (MODE === 'pick') { const r = await api('email/send-selected', { method: 'POST', body: JSON.stringify(Object.assign(F(), { to: [...PICK.keys()], confirm: 'SEND' })) }); done = 'Sent to ' + r.sent + (r.sent === 1 ? ' person' : ' people') + (r.skipped ? ' (' + r.skipped + ' skipped: unsubscribed)' : '') + '.'; PICK.clear(); drawChips(); }
+      else await api('email/send', { method: 'POST', body: JSON.stringify(Object.assign(F(), { confirm: 'SEND' })) });
+      $('confirm').classList.remove('on'); $('e_msg').textContent = done; $('e_msg').className = 'msg ok';
       try { localStorage.removeItem(DRAFT); } catch (e) {}
       loadCamps();
     } catch (e) { $('cf_msg').textContent = e.message; $('cf_msg').className = 'msg bad'; $('cf_go').disabled = false; }
   });
   async function loadCamps() {
-    try { const c = (await api('campaigns')).campaigns; $('camps').innerHTML = c.length ? '<table><thead><tr><th>Sent</th><th>Subject</th><th>By</th></tr></thead><tbody>' + c.map(x => `<tr><td>${esc(dt(x.at))}</td><td>${esc(x.subject)}</td><td>${esc(x.by)}</td></tr>`).join('') + '</tbody></table>' : '<div class="empty">No campaigns sent yet.</div>'; }
+    try { const c = (await api('campaigns')).campaigns; $('camps').innerHTML = c.length ? '<table><thead><tr><th>Sent</th><th>Subject</th><th>To</th><th>By</th></tr></thead><tbody>' + c.map(x => `<tr><td>${esc(dt(x.at))}</td><td>${esc(x.subject)}</td><td>${esc(x.to || 'All subscribers')}</td><td>${esc(x.by)}</td></tr>`).join('') + '</tbody></table>' : '<div class="empty">No campaigns sent yet.</div>'; }
     catch (e) { $('camps').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
   }
+
+
+  // ---------- recipients ----------
+  let MODE = 'all'; const PICK = new Map();
+  const emailOk = e => /^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/.test(e);
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  function setMode(m) { MODE = m; document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); $('pickWrap').hidden = m !== 'pick'; sendLabel(); }
+  function people() {
+    const map = new Map();
+    (S.subs || []).forEach(s => map.set(s.email.toLowerCase(), { email: s.email.toLowerCase(), name: [s.first_name, s.last_name].filter(Boolean).join(' '), sub: !s.unsubscribed, unsub: !!s.unsubscribed }));
+    S.orders.forEach(o => { const e = (o.email || '').toLowerCase(); if (!e) return; const p = map.get(e) || { email: e, name: '', sub: false }; p.name = p.name || o.buyer; p.cust = true; map.set(e, p); });
+    return [...map.values()];
+  }
+  function addPick(email, name) { email = String(email || '').trim().toLowerCase(); if (!emailOk(email)) return false; const p = people().find(x => x.email === email); PICK.set(email, { email, name: name || (p && p.name) || '', sub: !!(p && p.sub), unsub: !!(p && p.unsub) }); drawChips(); return true; }
+  function drawChips() {
+    $('chips').querySelectorAll('.chip').forEach(c => c.remove());
+    PICK.forEach(p => { const c = document.createElement('span'); c.className = 'chip' + (p.sub ? '' : ' ns'); c.title = p.unsub ? 'Unsubscribed: will be skipped' : p.sub ? 'Subscriber' : 'Not on the email list'; c.innerHTML = esc(p.name ? p.name + ' · ' + p.email : p.email) + (p.unsub ? ' (unsubscribed)' : '') + '<button type="button" aria-label="Remove ' + esc(p.email) + '">×</button>'; c.querySelector('button').onclick = () => { PICK.delete(p.email); drawChips(); }; $('chips').insertBefore(c, $('pickIn')); });
+    const ns = [...PICK.values()].filter(p => !p.sub).length;
+    $('pickHint').textContent = (ns ? ns + ' of these ' + (ns === 1 ? 'is' : 'are') + ' not on your email list (yellow). Only email them about something they would expect, like their order. ' : '') + 'Each person gets their own copy with an unsubscribe link. Anyone who unsubscribed is skipped.';
+    sendLabel();
+  }
+  function sendLabel() { const n = PICK.size; $('e_send').textContent = MODE === 'all' ? 'Send to all subscribers' : n ? 'Send to ' + n + (n === 1 ? ' person' : ' people') : 'Send to chosen people'; }
+  let sel = -1;
+  function suggest() {
+    const q = $('pickIn').value.trim().toLowerCase(), box = $('sugg');
+    if (!q) { box.hidden = true; return; }
+    const list = people().filter(p => !PICK.has(p.email) && (p.email.includes(q) || (p.name || '').toLowerCase().includes(q))).slice(0, 8);
+    const typed = emailOk(q) && !list.some(p => p.email === q) && !PICK.has(q);
+    box.innerHTML = list.map((p, i) => `<div data-e="${esc(p.email)}"><span>${esc(p.name || p.email)}${p.name ? ' <small>' + esc(p.email) + '</small>' : ''}</span><small>${p.unsub ? 'unsubscribed' : p.sub ? 'subscriber' : 'customer'}</small></div>`).join('') + (typed ? `<div data-e="${esc(q)}"><span>Add ${esc(q)}</span><small>new</small></div>` : '');
+    box.hidden = !box.innerHTML; sel = -1;
+  }
+  $('pickIn').addEventListener('input', suggest);
+  $('pickIn').addEventListener('keydown', e => {
+    const items = [...$('sugg').children];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, Math.min(items.length - 1, sel + (e.key === 'ArrowDown' ? 1 : -1))); items.forEach((x, i) => x.classList.toggle('on', i === sel)); }
+    else if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); const t = items[sel] || (items.length === 1 ? items[0] : null); const v = t ? t.dataset.e : $('pickIn').value.replace(/,/g, ''); if (addPick(v)) { $('pickIn').value = ''; $('sugg').hidden = true; } }
+    else if (e.key === 'Backspace' && !$('pickIn').value && PICK.size) { PICK.delete([...PICK.keys()].pop()); drawChips(); }
+  });
+  $('pickIn').addEventListener('paste', e => { const t = (e.clipboardData || window.clipboardData).getData('text'); const parts = t.split(/[\s,;]+/).filter(emailOk); if (parts.length > 1) { e.preventDefault(); parts.forEach(x => addPick(x)); } });
+  $('sugg').addEventListener('mousedown', e => { const d = e.target.closest('[data-e]'); if (!d) return; e.preventDefault(); addPick(d.dataset.e); $('pickIn').value = ''; $('sugg').hidden = true; $('pickIn').focus(); });
+  $('pickIn').addEventListener('blur', () => setTimeout(() => $('sugg').hidden = true, 150));
+  $('pick').addEventListener('click', e => { if (e.target === $('pick') || e.target === $('chips')) $('pickIn').focus(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-mail]'); if (!b) return; setMode('pick'); addPick(b.dataset.mail, b.dataset.name); show('emails'); window.scrollTo(0, 0); });
 
   // ---------- boot ----------
   function showErr(m) { $('fatal').textContent = m; $('fatal').hidden = false; setTimeout(() => $('fatal').hidden = true, 6000); }

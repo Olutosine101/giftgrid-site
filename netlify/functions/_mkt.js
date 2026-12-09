@@ -37,6 +37,24 @@ async function segmentId(kv) {
   return made.id;
 }
 
+// ---------- Unsubscribe links for emails sent to chosen people ----------
+const enc = new TextEncoder();
+function unsubSecret() { const e = cfEnv(); return process.env.UNSUB_SECRET || e.UNSUB_SECRET || process.env.PAYSTACK_SECRET_KEY || e.PAYSTACK_SECRET_KEY || key(); }
+async function unsubToken(email) {
+  const k = await crypto.subtle.importKey('raw', enc.encode('unsub:' + unsubSecret()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(String(email).toLowerCase())));
+  return Array.from(sig.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
+}
+async function unsubUrl(email) { return `${C.SITE_URL}/api/unsubscribe?e=${encodeURIComponent(String(email).toLowerCase())}&t=${await unsubToken(email)}`; }
+async function unsubscribe(email, token, kv) {
+  email = String(email || '').trim().toLowerCase();
+  if (!validEmail(email) || token !== await unsubToken(email)) return false;
+  if (kv) await kv.put('unsub:' + email, new Date().toISOString());
+  try { await resend(`/contacts/${encodeURIComponent(email)}`, { method: 'PATCH', body: JSON.stringify({ unsubscribed: true }) }); }
+  catch (e) { try { await resend('/contacts', { method: 'POST', body: JSON.stringify({ email, unsubscribed: true }) }); } catch (e2) { console.error('unsubscribe failed:', e2.message); } }
+  return true;
+}
+
 const validEmail = e => /^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/.test(String(e || '')) && String(e).length <= 254;
 
 // Add (or re-subscribe) a person who opted in. Stores when/how they consented as contact properties.
@@ -44,6 +62,7 @@ async function addSubscriber({ email, firstName = '', source = 'website' }, kv) 
   email = String(email || '').trim().toLowerCase();
   if (!validEmail(email)) throw new Error('Please enter a valid email.');
   const seg = await segmentId(kv);
+  if (kv) await kv.delete('unsub:' + email);
   const body = {
     email, first_name: String(firstName || '').slice(0, 60), unsubscribed: false,
     segments: [{ id: seg }],
@@ -95,10 +114,10 @@ function bodyHtml(text) {
   }).join('');
 }
 
-function renderEmail({ preheader = '', heading = '', body = '', image = '', buttonText = '', buttonUrl = '' }, { test = false } = {}) {
+function renderEmail({ preheader = '', heading = '', body = '', image = '', buttonText = '', buttonUrl = '' }, { test = false, unsub: unsubLink = '' } = {}) {
   const site = C.SITE_URL;
   const img = safeUrl(image), btn = safeUrl(buttonUrl);
-  const unsub = test ? '#' : '{{{RESEND_UNSUBSCRIBE_URL}}}';
+  const unsub = test ? '#' : (unsubLink || '{{{RESEND_UNSUBSCRIBE_URL}}}');
   // Header and fallback hero are images, so mail apps that recolour emails in dark mode (Gmail) cannot hide the logo.
   // Every email gets an image card: the chosen image scaled down on a soft panel, or the branded default.
   const card = img
@@ -139,4 +158,28 @@ async function sendCampaign(fields, kv) {
   }) });
 }
 
-module.exports = { addSubscriber, listSubscribers, renderEmail, sendTest, sendCampaign, validEmail, segmentId };
+// Send to chosen people, one email each (nobody sees the other recipients). Skips anyone who unsubscribed.
+async function sendSelected(fields, emails, kv) {
+  const list = [...new Set(emails.map(e => String(e || '').trim().toLowerCase()).filter(validEmail))].slice(0, 100);
+  const blocked = new Set();
+  try {
+    let after; for (let i = 0; i < 30; i++) {
+      const q = new URLSearchParams({ limit: '100' }); if (after) q.set('after', after);
+      const r = await resend('/contacts?' + q);
+      (r.data || []).forEach(c => { if (c.unsubscribed) blocked.add(String(c.email).toLowerCase()); });
+      if (!r.has_more || !(r.data || []).length) break; after = r.data[r.data.length - 1].id;
+    }
+  } catch (e) { console.error('contact check failed:', e.message); }
+  if (kv) await Promise.all(list.map(async e => { if (await kv.get('unsub:' + e)) blocked.add(e); }));
+  const to = list.filter(e => !blocked.has(e));
+  if (!to.length) return { sent: 0, skipped: list.length - to.length };
+  const msgs = await Promise.all(to.map(async e => {
+    const u = await unsubUrl(e);
+    return { from: C.FROM_EMAIL, to: [e], reply_to: C.REPLY_TO, subject: fields.subject, html: renderEmail(fields, { unsub: u }),
+      headers: { 'List-Unsubscribe': `<${u}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } };
+  }));
+  await resend('/emails/batch', { method: 'POST', body: JSON.stringify(msgs) });
+  return { sent: to.length, skipped: list.length - to.length };
+}
+
+module.exports = { sendSelected, unsubscribe, unsubUrl, addSubscriber, listSubscribers, renderEmail, sendTest, sendCampaign, validEmail, segmentId };

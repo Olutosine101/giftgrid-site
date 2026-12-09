@@ -169,6 +169,15 @@ export async function onRequest({ request, env, params }) {
       if (kv) await kv.put('camp:' + Date.now(), JSON.stringify({ id: r.id, subject: f.subject, at: new Date().toISOString(), by: auth.email }));
       return J(200, { ok: true, id: r.id });
     }
+    if (route === 'email/send-selected' && request.method === 'POST') {
+      if (body.confirm !== 'SEND') return J(400, { message: 'Type SEND to confirm.' });
+      const to = Array.isArray(body.to) ? body.to.filter(mkt.validEmail) : [];
+      if (!to.length) return J(400, { message: 'Choose at least one person.' });
+      if (to.length > 100) return J(400, { message: 'Up to 100 people at a time. Use "All subscribers" for bigger sends.' });
+      const f = emailFields(body); const r = await mkt.sendSelected(f, to, kv);
+      if (kv && r.sent) await kv.put('camp:' + Date.now(), JSON.stringify({ subject: f.subject, at: new Date().toISOString(), by: auth.email, to: r.sent + (r.sent === 1 ? ' person' : ' people') }));
+      return J(200, { ok: true, ...r });
+    }
     if (route === 'campaigns' && request.method === 'GET') {
       if (!kv) return J(200, { campaigns: [] });
       const l = await kv.list({ prefix: 'camp:' });
