@@ -15,14 +15,28 @@
 body{margin:0;font-family:'Google Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--forest)}
-.top{background:var(--night);color:var(--cream);display:flex;align-items:center;gap:20px;padding:14px clamp(14px,3vw,32px);position:sticky;top:0;z-index:5;flex-wrap:wrap}
-.top img{height:26px;display:block}
-.top .who{margin-left:auto;font-size:13px;opacity:.8}
-.tabs{display:flex;gap:4px;flex-wrap:wrap}
-.tabs button{background:none;border:0;color:var(--cream);opacity:.7;padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:500}
+.side{position:fixed;inset:0 auto 0 0;width:232px;background:var(--night);color:var(--cream);display:flex;flex-direction:column;padding:22px 14px;z-index:5}
+.side .logo{display:block;padding:0 10px 22px}
+.side .logo img{height:26px;display:block}
+.tabs{display:flex;flex-direction:column;gap:2px}
+.tabs button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;color:var(--cream);opacity:.72;padding:11px 12px;border-radius:12px;cursor:pointer;font-weight:500;font-size:14px}
+.tabs button svg{width:19px;height:19px;flex:none}
+.tabs button:hover{opacity:1;background:rgba(244,241,232,.07)}
 .tabs button[aria-selected=true]{background:var(--yellow);color:var(--night);opacity:1}
-.tabs button:hover{opacity:1}
-main{max-width:1240px;margin:0 auto;padding:24px clamp(14px,3vw,32px) 60px}
+.side .foot{margin-top:auto;padding:14px 10px 0;border-top:1px solid rgba(244,241,232,.12);font-size:12px;opacity:.75;word-break:break-all}
+.side .foot a{color:inherit;display:block;margin-top:8px}
+main{margin-left:232px;max-width:1240px;padding:28px clamp(16px,3vw,36px) 60px}
+.rf{display:inline-flex;align-items:center;gap:8px}
+.rf svg{width:16px;height:16px}
+.rf.busy svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:860px){
+  .side{position:sticky;top:0;inset:auto;width:auto;flex-direction:row;align-items:center;gap:12px;padding:10px 12px;overflow-x:auto}
+  .side .logo{padding:0 6px 0 2px}.side .logo img{height:22px}
+  .tabs{flex-direction:row}.tabs button{padding:9px 12px;white-space:nowrap}.tabs button span.t{display:inline}
+  .side .foot{display:none}
+  main{margin-left:0}
+}
 h1{font-family:Fraunces,serif;font-weight:500;font-size:30px;margin:0}
 h2{font-size:15px;font-weight:700;margin:0 0 12px}
 .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
@@ -36,7 +50,7 @@ textarea{width:100%;min-height:200px;resize:vertical;line-height:1.5}
 .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .btn:disabled{opacity:.5;cursor:default}
 .grid{display:grid;gap:16px}
-.tiles{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
 .two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:start}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .tile .k{font-size:12px;color:var(--mute);font-weight:500}
@@ -107,17 +121,17 @@ tr.det td{background:#FAF8F2;font-size:13px}
 </style>
 </head>
 <body>
-<header class="top">
-  <img src="/img/logo-h-light.png" alt="GiftGrid">
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
-    <button role="tab" data-tab="orders" aria-selected="false">Orders</button>
-    <button role="tab" data-tab="customers" aria-selected="false">Customers</button>
-    <button role="tab" data-tab="visits" aria-selected="false">Visits</button>
-    <button role="tab" data-tab="emails" aria-selected="false">Emails</button>
+<aside class="side">
+  <a class="logo" href="/admin/"><img src="/img/logo-h-light.png" alt="GiftGrid"></a>
+  <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+    <button role="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5.5" rx="2"/><rect x="13.5" y="11.5" width="7.5" height="9.5" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/></svg><span class="t">Overview</span></button>
+    <button role="tab" data-tab="orders" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 12 4l8.5 4.5v7L12 20l-8.5-4.5z"/><path d="M3.5 8.5 12 13l8.5-4.5M12 13v7"/></svg><span class="t">Orders</span></button>
+    <button role="tab" data-tab="customers" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.3-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/></svg><span class="t">Customers</span></button>
+    <button role="tab" data-tab="visits" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6 16V11M11 16V6M16 16v-7M20 16v-3"/></svg><span class="t">Visits</span></button>
+    <button role="tab" data-tab="emails" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3 6.5 9 6.5 9-6.5"/></svg><span class="t">Emails</span></button>
   </nav>
-  <span class="who" id="who"></span>
-</header>
+  <div class="foot">Signed in as<br><span id="who"></span><a href="/" target="_blank" rel="noopener">View website</a></div>
+</aside>
 <main>
   <div class="err" id="fatal" hidden></div>
   <div class="note" id="setup" hidden></div>
@@ -126,7 +140,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
   <section data-pane="overview">
     <div class="bar"><h1>Overview</h1><span class="sp"></span>
       <select id="days" aria-label="Period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select>
-      <button class="btn ghost" id="refresh">Refresh</button></div>
+      <button class="btn ghost rf" data-refresh><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5"/><path d="M5 3v3.8h3.8M19 21v-3.8h-3.8"/></svg>Refresh</button></div>
     <div class="grid tiles" id="tiles"></div>
     <div class="grid two" style="margin-top:16px">
       <div class="card"><h2>Revenue by day</h2><div class="chart" id="revChart"></div></div>
@@ -142,14 +156,14 @@ tr.det td{background:#FAF8F2;font-size:13px}
   <section data-pane="orders" hidden>
     <div class="bar"><h1>Orders</h1><span class="sp"></span>
       <input type="search" id="oq" placeholder="Search name, phone, order no." aria-label="Search orders">
-      <select id="ofilter" aria-label="Filter by status"><option value="">All statuses</option></select></div>
+      <select id="ofilter" aria-label="Filter by status"><option value="">All statuses</option></select><button class="btn ghost rf" data-refresh><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5"/><path d="M5 3v3.8h3.8M19 21v-3.8h-3.8"/></svg>Refresh</button></div>
     <div class="card tw"><table><thead><tr><th>Order</th><th>Paid</th><th>Customer</th><th>Recipient</th><th>Delivery</th><th>Items</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody id="otbody"></tbody></table></div>
     <p class="muted" style="font-size:12px;margin-top:10px">Click a row for full details. Status changes are saved straight away.</p>
   </section>
 
   <!-- CUSTOMERS -->
   <section data-pane="customers" hidden>
-    <div class="bar"><h1>Customers</h1><span class="sp"></span><input type="search" id="cq" placeholder="Search customers" aria-label="Search customers"></div>
+    <div class="bar"><h1>Customers</h1><span class="sp"></span><input type="search" id="cq" placeholder="Search customers" aria-label="Search customers"><button class="btn ghost rf" data-refresh><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5"/><path d="M5 3v3.8h3.8M19 21v-3.8h-3.8"/></svg>Refresh</button></div>
     <div class="card tw"><h2>Buyers <span class="muted" id="ccount"></span></h2><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th class="n">Orders</th><th class="n">Spent</th><th>Last order</th><th>Emails</th><th></th></tr></thead><tbody id="ctbody"></tbody></table></div>
     <div class="grid two" style="margin-top:16px">
       <div class="card"><h2>Email subscribers <span class="muted" id="scount"></span></h2><div id="subs"></div></div>
@@ -165,13 +179,13 @@ tr.det td{background:#FAF8F2;font-size:13px}
 
   <!-- VISITS -->
   <section data-pane="visits" hidden>
-    <div class="bar"><h1>Site visits</h1><span class="sp"></span><span class="muted" id="vperiod"></span></div>
+    <div class="bar"><h1>Site visits</h1><span class="sp"></span><span class="muted" id="vperiod"></span><button class="btn ghost rf" data-refresh><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5"/><path d="M5 3v3.8h3.8M19 21v-3.8h-3.8"/></svg>Refresh</button></div>
     <div id="vbody"></div>
   </section>
 
   <!-- EMAILS -->
   <section data-pane="emails" hidden>
-    <div class="bar"><h1>Marketing emails</h1><span class="sp"></span><span class="muted" id="ecount"></span></div>
+    <div class="bar"><h1>Marketing emails</h1><span class="sp"></span><span class="muted" id="ecount"></span><button class="btn ghost rf" data-refresh><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5"/><path d="M5 3v3.8h3.8M19 21v-3.8h-3.8"/></svg>Refresh</button></div>
     <div class="grid compose">
       <div class="card">
         <div class="fld"><label>Send to</label><div class="seg" role="group" aria-label="Send to"><button type="button" data-mode="all" aria-pressed="true">All subscribers</button><button type="button" data-mode="pick" aria-pressed="false">Chosen people</button></div></div>
@@ -492,7 +506,19 @@ tr.det td{background:#FAF8F2;font-size:13px}
   function showErr(m) { $('fatal').textContent = m; $('fatal').hidden = false; setTimeout(() => $('fatal').hidden = true, 6000); }
   function fail(e, el) { $(el).innerHTML = '<div class="err" style="grid-column:1/-1">' + esc(e.message) + '</div>'; }
   $('days').addEventListener('change', () => { S.visits = null; loadOrders(); if (!$('vbody').closest('[data-pane]').hidden) loadVisits(); else loadVisitsQuiet(); });
-  $('refresh').addEventListener('click', () => { S.visits = null; S.subs = null; boot(); });
+  const current = () => (document.querySelector('[data-tab][aria-selected=true]') || {}).dataset.tab || 'overview';
+  const REFRESH = {
+    overview: () => Promise.all([loadOrders(), loadSubs(), loadVisitsQuiet()]),
+    orders: () => loadOrders(),
+    customers: () => Promise.all([loadOrders(), loadSubs()]),
+    visits: () => { S.visits = null; return loadVisits(); },
+    emails: () => Promise.all([loadSubs(), loadCamps(), preview()]),
+  };
+  document.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', async () => {
+    if (b.classList.contains('busy')) return;
+    b.classList.add('busy'); b.disabled = true;
+    try { await REFRESH[current()](); } finally { b.classList.remove('busy'); b.disabled = false; }
+  }));
   async function loadVisitsQuiet() { try { S.visits = await api('visits?days=' + days()); renderOverview(); } catch (e) {} }
   async function boot() {
     try { S.me = await api('me'); }
