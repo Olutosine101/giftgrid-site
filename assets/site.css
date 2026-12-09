@@ -149,3 +149,20 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .foot .mail{font-size:16px;font-weight:500;color:var(--cream)}
 .foot .base{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line);margin-top:36px;padding-top:20px;font-size:13px}
 @media (max-width:760px){.foot .cols{grid-template-columns:1fr 1fr}.foot .cols > div:first-child{grid-column:1/-1}}
+
+/* Google reviews */
+.revs .rv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.revs .rv{margin:0;background:#fff;border:1px solid rgba(22,38,15,.12);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.revs .rv-top{display:flex;justify-content:space-between;align-items:center}
+.rv-stars{display:inline-flex;gap:2px;color:#E9B308}
+.revs .rv-g{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#56604E}
+.revs blockquote{margin:0;font-size:18px;line-height:1.35;font-weight:500;color:var(--ink)}
+.revs figcaption{margin-top:auto;font-size:14px;font-weight:600;color:var(--forest)}
+.revs .rv-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.revs .rv-head h2{margin:0}
+.revs .rv-sum{display:inline-flex;align-items:center;gap:10px;color:#F3F1E9;text-decoration:none}
+.revs .rv-sum .rv-stars, .revs .rv-sum .rv-stars svg{color:#E9B308 !important}
+.revs .rv-sum b{font-size:30px;font-weight:700;line-height:1}
+.revs .rv-sum span{color:rgba(243,241,233,.72);font-size:14px}
+.revs .rv-links{margin-top:16px;font-size:14px;color:rgba(243,241,233,.72)}
+@media (max-width:760px){.revs .rv-grid{grid-template-columns:1fr}}
