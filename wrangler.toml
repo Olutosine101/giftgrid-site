@@ -4,3 +4,16 @@ name = "giftgrid"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
+
+# Admin dashboard (/admin). Order statuses, settings and campaign history.
+[[kv_namespaces]]
+binding = "GG_KV"
+id = "555071799417430e9917a819dec832cc"
+
+# Non-secret settings. Secrets (CF_API_TOKEN etc.) stay in the Cloudflare dashboard.
+[vars]
+CF_ACCESS_TEAM_DOMAIN = "still-cloud-11d8.cloudflareaccess.com"
+CF_ACCESS_AUD = "000ac15597fc1fe7d01f3ef9269374294448ebc2e4c483afad8fc46aaa7adb88"
+ADMIN_EMAILS = "hello@giftgrid.com.ng,giftgridbusiness@gmail.com"
+CF_ACCOUNT_ID = "ff22aea131e9287e0742b7eefcc67db6"
+CF_WA_SITE_TAG = "656dafa69ec74c318b14174374e83426"
