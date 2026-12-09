@@ -99,19 +99,27 @@ function renderEmail({ preheader = '', heading = '', body = '', image = '', butt
   const site = C.SITE_URL;
   const img = safeUrl(image), btn = safeUrl(buttonUrl);
   const unsub = test ? '#' : '{{{RESEND_UNSUBSCRIBE_URL}}}';
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(heading)}</title></head>
+  // Header and fallback hero are images, so mail apps that recolour emails in dark mode (Gmail) cannot hide the logo.
+  // Every email gets an image card: the chosen image scaled down on a soft panel, or the branded default.
+  const card = img
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF2E4;border-radius:14px"><tr><td align="center" style="padding:22px">
+<img src="${esc(img)}" width="340" alt="" style="display:block;width:100%;max-width:340px;height:auto;border:0;border-radius:10px"></td></tr></table>`
+    : `<img src="${site}/img/email/hero-default.jpg" width="536" alt="" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:14px">`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(heading)}</title>
+<style>:root{color-scheme:light only;supported-color-schemes:light only}@media (max-width:620px){.px{padding-left:20px!important;padding-right:20px!important}.h1{font-size:26px!important}}</style></head>
 <body style="margin:0;padding:0;background:#EDEAE0">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EDEAE0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Helvetica,Arial,sans-serif;color:#16260F">
-<tr><td style="background:#0F1E0C;padding:26px 32px"><a href="${site}/"><img src="${site}/img/logo-h-light.png" width="150" alt="GiftGrid" style="display:block;border:0;height:auto"></a></td></tr>
-${img ? `<tr><td><img src="${esc(img)}" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>` : ''}
-<tr><td style="padding:34px 32px 10px">
-<h1 style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:30px;line-height:1.15;color:#16260F">${esc(heading)}</h1>
+<tr><td style="padding:0;line-height:0;font-size:0"><a href="${site}/"><img src="${site}/img/email/header.png" width="600" alt="GiftGrid" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a></td></tr>
+<tr><td class="px" style="padding:32px 32px 0">${card}</td></tr>
+<tr><td class="px" style="padding:30px 32px 10px">
+<h1 class="h1" style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:30px;line-height:1.15;color:#16260F">${esc(heading)}</h1>
 <div style="font-size:16px;line-height:1.6;color:#2b3826">${bodyHtml(body)}</div>
-${btn && buttonText ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 26px"><tr><td style="background:#0F1E0C;border-radius:999px"><a href="${esc(btn)}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:700;color:#F7EA2C;text-decoration:none">${esc(buttonText)}</a></td></tr></table>` : ''}
+${btn && buttonText ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 26px"><tr><td style="background:#F7EA2C;border-radius:999px;border:1px solid #0F1E0C"><a href="${esc(btn)}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:700;color:#0F1E0C;text-decoration:none">${esc(buttonText)}</a></td></tr></table>` : ''}
 </td></tr>
-<tr><td style="padding:22px 32px;background:#F4F1E8;font-size:13px;line-height:1.6;color:#56604E">
+<tr><td class="px" style="padding:22px 32px;background:#F4F1E8;font-size:13px;line-height:1.6;color:#56604E">
 <strong style="color:#16260F">GiftGrid</strong> · Gift boxes and hampers, delivered across Lagos<br>
 1b Saheed Owoyele Street, Ifako-Gbagada, Lagos<br>
 WhatsApp <a href="https://wa.me/${C.WHATSAPP}" style="color:#2C4A24">+234 808 944 0743</a> · <a href="${site}/" style="color:#2C4A24">giftgrid.com.ng</a><br><br>
