@@ -84,7 +84,7 @@ async function orders(env, days) {
 
 // ---------- Cloudflare Web Analytics ----------
 // Cloudflare samples long time ranges (numbers come back rounded, e.g. 20, 30, 70), but answers exactly for a week.
-// So the range is fetched one week at a time and added up. Visits to /admin (our own) are left out.
+// So the range is fetched one week at a time, in separate requests, and added up. Visits to /admin (our own) are left out.
 const WA_FIELDS = (i, f) => `
     d${i}: rumPageloadEventsAdaptiveGroups(limit: 10, filter: ${f}, orderBy: [date_ASC]) { count sum { visits } dimensions { date } }
     p${i}: rumPageloadEventsAdaptiveGroups(limit: 50, filter: ${f}, orderBy: [count_DESC]) { count dimensions { requestPath } }
@@ -112,9 +112,11 @@ async function visits(env, days) {
   const DAY = 864e5, now = Date.now();
   const todayStart = Math.floor((now + 3600e3) / DAY) * DAY - 3600e3;
   const start = todayStart - (days - 1) * DAY;
-  const windows = [];
-  for (let t = start; t < now; t += 7 * DAY) windows.push([new Date(t).toISOString(), new Date(Math.min(t + 7 * DAY, now)).toISOString()]);
-  const groups = []; for (let i = 0; i < windows.length; i += 8) groups.push(windows.slice(i, i + 8));
+  // One request per week (asking for several weeks in one request brings sampling back).
+  // Up to 6 months that is at most 26 requests; longer ranges use 4-week steps to stay within Cloudflare's limits.
+  const step = (days > 182 ? 28 : 7) * DAY, windows = [];
+  for (let t = start; t < now; t += step) windows.push([new Date(t).toISOString(), new Date(Math.min(t + step, now)).toISOString()]);
+  const groups = windows.map(w => [w]);
   const results = await Promise.all(groups.map(g => waQuery(env, g)));
   const daily = {}, pages = {}, refs = {}, countries = {}, devices = {};
   const add = (m, k, n) => { m[k] = (m[k] || 0) + n; };
