@@ -106,32 +106,43 @@ async function waQuery(env, windows) {
   if (j.errors && j.errors.length) throw new Error(j.errors[0].message);
   return (((j.data || {}).viewer || {}).accounts || [])[0] || {};
 }
-async function visits(env, days, stepDays) {
+async function visits(env, days, kv) {
   if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID || !env.CF_WA_SITE_TAG) return { configured: false };
-  // Whole days in Lagos time (UTC+1), ending now.
+  // Whole days, on the same (UTC) day boundaries Cloudflare uses for its daily totals.
   const DAY = 864e5, now = Date.now();
-  const todayStart = Math.floor((now + 3600e3) / DAY) * DAY - 3600e3;
+  const todayStart = Math.floor(now / DAY) * DAY;
   const start = todayStart - (days - 1) * DAY;
-  // One request per week (asking for several weeks in one request brings sampling back).
-  // Up to 6 months that is at most 26 requests; longer ranges use 4-week steps to stay within Cloudflare's limits.
-  const step = (stepDays || (days > 182 ? 28 : 7)) * DAY, windows = [];
-  for (let t = start; t < now; t += step) windows.push([new Date(t).toISOString(), new Date(Math.min(t + step, now)).toISOString()]);
-  const groups = windows.map(w => [w]);
-  const results = await Promise.all(groups.map(g => waQuery(env, g)));
+  // Cloudflare keeps exact counts for about 8 days; older data is a 1-in-10 sample (numbers rounded to 10).
+  // Recent days are fetched in small 3-day requests (exact); older days in weekly/4-weekly requests.
+  const exactFrom = Math.max(start, todayStart - 7 * DAY);
+  const windows = [];
+  const oldStep = (days > 182 ? 28 : 7) * DAY;
+  for (let t = start; t < exactFrom; t += oldStep) windows.push([t, Math.min(t + oldStep, exactFrom)]);
+  for (let t = exactFrom; t < now; t += 3 * DAY) windows.push([t, Math.min(t + 3 * DAY, now)]);
+  const iso = t => new Date(t).toISOString();
+  const results = await Promise.all(windows.map(w => waQuery(env, [[iso(w[0]), iso(w[1])]])));
   const daily = {}, pages = {}, refs = {}, countries = {}, devices = {};
   const add = (m, k, n) => { m[k] = (m[k] || 0) + n; };
-  results.forEach((acc, gi) => groups[gi].forEach((_, i) => {
-    (acc['d' + i] || []).forEach(x => { const d = daily[x.dimensions.date] = daily[x.dimensions.date] || { views: 0, visits: 0 }; d.views += x.count; d.visits += x.sum.visits; });
-    (acc['p' + i] || []).forEach(x => add(pages, x.dimensions.requestPath, x.count));
-    (acc['r' + i] || []).forEach(x => { const h = x.dimensions.refererHost || ''; if (/(^|\.)giftgrid\.com\.ng$|cloudflareaccess\.com$/.test(h)) return; add(refs, h || 'Direct or unknown', x.sum.visits); });
-    (acc['c' + i] || []).forEach(x => add(countries, x.dimensions.countryName, x.sum.visits));
-    (acc['v' + i] || []).forEach(x => add(devices, x.dimensions.deviceType, x.sum.visits));
-  }));
+  results.forEach(acc => {
+    (acc.d0 || []).forEach(x => { const d = daily[x.dimensions.date] = daily[x.dimensions.date] || { views: 0, visits: 0 }; d.views += x.count; d.visits += x.sum.visits; });
+    (acc.p0 || []).forEach(x => add(pages, x.dimensions.requestPath, x.count));
+    (acc.r0 || []).forEach(x => { const h = x.dimensions.refererHost || ''; if (/(^|\.)giftgrid\.com\.ng$|cloudflareaccess\.com$/.test(h)) return; add(refs, h || 'Direct or unknown', x.sum.visits); });
+    (acc.c0 || []).forEach(x => add(countries, x.dimensions.countryName, x.sum.visits));
+    (acc.v0 || []).forEach(x => add(devices, x.dimensions.deviceType, x.sum.visits));
+  });
+  // Keep exact daily totals in KV so they stay exact after Cloudflare rounds them; use saved values for older days.
+  const exactDay = iso(exactFrom).slice(0, 10), today = iso(now).slice(0, 10);
+  if (kv) {
+    await Promise.all(Object.entries(daily).filter(([d]) => d >= exactDay && d < today).map(([d, v]) => kv.put('wa:' + d, JSON.stringify(v))));
+    const older = []; for (let t = start; t < exactFrom; t += DAY) older.push(iso(t).slice(0, 10));
+    const saved = await Promise.all(older.map(d => kv.get('wa:' + d, 'json')));
+    older.forEach((d, i) => { if (saved[i]) daily[d] = { ...saved[i], saved: true }; });
+  }
   const top = (m, n, key, val) => Object.entries(m).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => ({ [key]: k, [val]: v }));
   const dates = Object.keys(daily).sort();
   return {
-    configured: true, since: dates[0] || null,
-    daily: dates.map(d => ({ date: d, views: daily[d].views, visits: daily[d].visits })),
+    configured: true, since: dates[0] || null, exactFrom: exactDay,
+    daily: dates.map(d => ({ date: d, views: daily[d].views, visits: daily[d].visits, est: d < exactDay && !daily[d].saved })),
     pages: top(pages, 15, 'path', 'views'), referrers: top(refs, 12, 'host', 'visits'),
     countries: top(countries, 8, 'name', 'visits'), devices: top(devices, 5, 'type', 'visits'),
   };
@@ -177,7 +188,7 @@ export async function onRequest({ request, env, params }) {
       await kv.put('st:' + ref, JSON.stringify(v));
       return J(200, { ref, ...v });
     }
-    if (route === 'visits' && request.method === 'GET') return J(200, await visits(env, days, Math.min(Math.max(parseFloat(url.searchParams.get('step')) || 0, 0), 28) || 0));
+    if (route === 'visits' && request.method === 'GET') return J(200, await visits(env, days, kv));
     if (route === 'subscribers' && request.method === 'GET') return J(200, await mkt.listSubscribers(kv));
     if (route === 'subscribers' && request.method === 'POST') {
       await mkt.addSubscriber({ email: body.email, firstName: body.first_name, source: 'admin (consent confirmed by ' + auth.email + ')' }, kv);
