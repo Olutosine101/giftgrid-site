@@ -106,7 +106,7 @@ async function waQuery(env, windows) {
   if (j.errors && j.errors.length) throw new Error(j.errors[0].message);
   return (((j.data || {}).viewer || {}).accounts || [])[0] || {};
 }
-async function visits(env, days) {
+async function visits(env, days, stepDays) {
   if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID || !env.CF_WA_SITE_TAG) return { configured: false };
   // Whole days in Lagos time (UTC+1), ending now.
   const DAY = 864e5, now = Date.now();
@@ -114,7 +114,7 @@ async function visits(env, days) {
   const start = todayStart - (days - 1) * DAY;
   // One request per week (asking for several weeks in one request brings sampling back).
   // Up to 6 months that is at most 26 requests; longer ranges use 4-week steps to stay within Cloudflare's limits.
-  const step = (days > 182 ? 28 : 7) * DAY, windows = [];
+  const step = (stepDays || (days > 182 ? 28 : 7)) * DAY, windows = [];
   for (let t = start; t < now; t += step) windows.push([new Date(t).toISOString(), new Date(Math.min(t + step, now)).toISOString()]);
   const groups = windows.map(w => [w]);
   const results = await Promise.all(groups.map(g => waQuery(env, g)));
@@ -177,7 +177,7 @@ export async function onRequest({ request, env, params }) {
       await kv.put('st:' + ref, JSON.stringify(v));
       return J(200, { ref, ...v });
     }
-    if (route === 'visits' && request.method === 'GET') return J(200, await visits(env, days));
+    if (route === 'visits' && request.method === 'GET') return J(200, await visits(env, days, Math.min(Math.max(parseFloat(url.searchParams.get('step')) || 0, 0), 28) || 0));
     if (route === 'subscribers' && request.method === 'GET') return J(200, await mkt.listSubscribers(kv));
     if (route === 'subscribers' && request.method === 'POST') {
       await mkt.addSubscriber({ email: body.email, firstName: body.first_name, source: 'admin (consent confirmed by ' + auth.email + ')' }, kv);
