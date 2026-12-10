@@ -83,31 +83,55 @@ async function orders(env, days) {
 }
 
 // ---------- Cloudflare Web Analytics ----------
-async function visits(env, days) {
-  if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID || !env.CF_WA_SITE_TAG) return { configured: false };
-  const end = new Date(), start = new Date(Date.now() - days * 864e5);
-  const base = `datetime_geq: $s, datetime_leq: $e, siteTag: $t`;
-  const q = `query($a: String!, $s: Time!, $e: Time!, $t: String!) { viewer { accounts(filter: { accountTag: $a }) {
-    daily: rumPageloadEventsAdaptiveGroups(limit: 400, filter: { ${base} }, orderBy: [date_ASC]) { count sum { visits } dimensions { date } }
-    pages: rumPageloadEventsAdaptiveGroups(limit: 15, filter: { ${base} }, orderBy: [count_DESC]) { count dimensions { requestPath } }
-    refs: rumPageloadEventsAdaptiveGroups(limit: 12, filter: { ${base} }, orderBy: [sum_visits_DESC]) { sum { visits } dimensions { refererHost } }
-    countries: rumPageloadEventsAdaptiveGroups(limit: 8, filter: { ${base} }, orderBy: [sum_visits_DESC]) { sum { visits } dimensions { countryName } }
-    devices: rumPageloadEventsAdaptiveGroups(limit: 5, filter: { ${base} }, orderBy: [sum_visits_DESC]) { sum { visits } dimensions { deviceType } }
-  } } }`;
+// Cloudflare samples long time ranges (numbers come back rounded, e.g. 20, 30, 70), but answers exactly for a week.
+// So the range is fetched one week at a time and added up. Visits to /admin (our own) are left out.
+const WA_FIELDS = (i, f) => `
+    d${i}: rumPageloadEventsAdaptiveGroups(limit: 10, filter: ${f}, orderBy: [date_ASC]) { count sum { visits } dimensions { date } }
+    p${i}: rumPageloadEventsAdaptiveGroups(limit: 50, filter: ${f}, orderBy: [count_DESC]) { count dimensions { requestPath } }
+    r${i}: rumPageloadEventsAdaptiveGroups(limit: 30, filter: ${f}, orderBy: [sum_visits_DESC]) { sum { visits } dimensions { refererHost } }
+    c${i}: rumPageloadEventsAdaptiveGroups(limit: 30, filter: ${f}, orderBy: [sum_visits_DESC]) { sum { visits } dimensions { countryName } }
+    v${i}: rumPageloadEventsAdaptiveGroups(limit: 5, filter: ${f}, orderBy: [sum_visits_DESC]) { sum { visits } dimensions { deviceType } }`;
+async function waQuery(env, windows) {
+  const vars = { a: env.CF_ACCOUNT_ID, t: env.CF_WA_SITE_TAG };
+  let defs = '$a: String!, $t: String!', body = '';
+  windows.forEach((w, i) => {
+    vars['s' + i] = w[0]; vars['e' + i] = w[1]; defs += `, $s${i}: Time!, $e${i}: Time!`;
+    body += WA_FIELDS(i, `{ datetime_geq: $s${i}, datetime_lt: $e${i}, siteTag: $t, requestPath_notlike: "/admin%" }`);
+  });
   const r = await fetch('https://api.cloudflare.com/client/v4/graphql', {
     method: 'POST', headers: { Authorization: `Bearer ${env.CF_API_TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: q, variables: { a: env.CF_ACCOUNT_ID, s: start.toISOString(), e: end.toISOString(), t: env.CF_WA_SITE_TAG } }),
+    body: JSON.stringify({ query: `query(${defs}) { viewer { accounts(filter: { accountTag: $a }) { ${body} } } }`, variables: vars }),
   });
   const j = await r.json().catch(() => ({}));
   if (j.errors && j.errors.length) throw new Error(j.errors[0].message);
-  const a = (((j.data || {}).viewer || {}).accounts || [])[0] || {};
+  return (((j.data || {}).viewer || {}).accounts || [])[0] || {};
+}
+async function visits(env, days) {
+  if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID || !env.CF_WA_SITE_TAG) return { configured: false };
+  // Whole days in Lagos time (UTC+1), ending now.
+  const DAY = 864e5, now = Date.now();
+  const todayStart = Math.floor((now + 3600e3) / DAY) * DAY - 3600e3;
+  const start = todayStart - (days - 1) * DAY;
+  const windows = [];
+  for (let t = start; t < now; t += 7 * DAY) windows.push([new Date(t).toISOString(), new Date(Math.min(t + 7 * DAY, now)).toISOString()]);
+  const groups = []; for (let i = 0; i < windows.length; i += 8) groups.push(windows.slice(i, i + 8));
+  const results = await Promise.all(groups.map(g => waQuery(env, g)));
+  const daily = {}, pages = {}, refs = {}, countries = {}, devices = {};
+  const add = (m, k, n) => { m[k] = (m[k] || 0) + n; };
+  results.forEach((acc, gi) => groups[gi].forEach((_, i) => {
+    (acc['d' + i] || []).forEach(x => { const d = daily[x.dimensions.date] = daily[x.dimensions.date] || { views: 0, visits: 0 }; d.views += x.count; d.visits += x.sum.visits; });
+    (acc['p' + i] || []).forEach(x => add(pages, x.dimensions.requestPath, x.count));
+    (acc['r' + i] || []).forEach(x => { const h = x.dimensions.refererHost || ''; if (/(^|\.)giftgrid\.com\.ng$|cloudflareaccess\.com$/.test(h)) return; add(refs, h || 'Direct or unknown', x.sum.visits); });
+    (acc['c' + i] || []).forEach(x => add(countries, x.dimensions.countryName, x.sum.visits));
+    (acc['v' + i] || []).forEach(x => add(devices, x.dimensions.deviceType, x.sum.visits));
+  }));
+  const top = (m, n, key, val) => Object.entries(m).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => ({ [key]: k, [val]: v }));
+  const dates = Object.keys(daily).sort();
   return {
-    configured: true,
-    daily: (a.daily || []).map(x => ({ date: x.dimensions.date, views: x.count, visits: x.sum.visits })),
-    pages: (a.pages || []).map(x => ({ path: x.dimensions.requestPath, views: x.count })),
-    referrers: (a.refs || []).map(x => ({ host: x.dimensions.refererHost || '(direct)', visits: x.sum.visits })),
-    countries: (a.countries || []).map(x => ({ name: x.dimensions.countryName, visits: x.sum.visits })),
-    devices: (a.devices || []).map(x => ({ type: x.dimensions.deviceType, visits: x.sum.visits })),
+    configured: true, since: dates[0] || null,
+    daily: dates.map(d => ({ date: d, views: daily[d].views, visits: daily[d].visits })),
+    pages: top(pages, 15, 'path', 'views'), referrers: top(refs, 12, 'host', 'visits'),
+    countries: top(countries, 8, 'name', 'visits'), devices: top(devices, 5, 'type', 'visits'),
   };
 }
 

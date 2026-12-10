@@ -409,10 +409,12 @@ tr.det td{background:#FAF8F2;font-size:13px}
       <div class="grid two" style="margin-top:16px"><div class="card"><h2>Top pages</h2><div class="list" id="vPages"></div></div><div class="card"><h2>Where visitors came from</h2><div class="list" id="vRefs"></div></div>
       <div class="card"><h2>Countries</h2><div class="list" id="vCountries"></div></div><div class="card"><h2>Devices</h2><div class="list" id="vDevices"></div></div></div>`;
     const map = {}; v.daily.forEach(d => map[d.date] = { v: d.visits, x: num(d.views) + ' page views' });
-    bars($('vChart'), fillDays(map, Math.min(days(), 90)), n => num(n) + ' visits');
+    bars($('vChart'), fillDays(map, Math.min(days(), 365)).slice(-Math.min(days(), 90)), n => num(n) + ' visits');
     list($('vPages'), v.pages.map(p => [p.path, p.views]), n => num(n) + ' views');
     list($('vRefs'), v.referrers.map(p => [p.host, p.visits]));
-    list($('vCountries'), v.countries.map(p => [p.name, p.visits]));
+    let cn; try { cn = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
+    list($('vCountries'), v.countries.map(p => [(cn && /^[A-Z]{2}$/.test(p.name) ? cn.of(p.name) : p.name), p.visits]));
+    if (v.since && v.since > lagosDay(Date.now() - (days() - 1) * 864e5)) $('vperiod').textContent = $('days').selectedOptions[0].textContent + ' · tracking started ' + dshort(v.since);
     list($('vDevices'), v.devices.map(p => [p.type, p.visits]));
     renderOverview();
   }
