@@ -101,11 +101,8 @@ function renderEmail({ preheader = '', heading = '', body = '', image = '', butt
   const img = safeUrl(image), btn = safeUrl(buttonUrl);
   const unsub = test ? '#' : (unsubLink || `${C.SITE_URL}/privacy/`);
   // Header and fallback hero are images, so mail apps that recolour emails in dark mode (Gmail) cannot hide the logo.
-  // Every email gets an image card: the chosen image scaled down on a soft panel, or the branded default.
-  const card = img
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF2E4;border-radius:14px"><tr><td align="center" style="padding:22px">
-<img src="${esc(img)}" width="340" alt="" style="display:block;width:100%;max-width:340px;height:auto;border:0;border-radius:10px"></td></tr></table>`
-    : `<img src="${site}/img/email/hero-default.jpg" width="536" alt="" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:14px">`;
+  // Every email gets an image: the chosen image at full width, or the branded default. No panel around it.
+  const card = `<img src="${esc(img || site + '/img/email/hero-default.jpg')}" width="536" alt="" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:14px">`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(heading)}</title>
 <style>:root{color-scheme:light only;supported-color-schemes:light only}@media (max-width:620px){.px{padding-left:20px!important;padding-right:20px!important}.h1{font-size:26px!important}}</style></head>
