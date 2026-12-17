@@ -151,4 +151,44 @@ async function sendCampaign(fields, kv) {
   return sendTo(fields, contacts.filter(c => !c.unsubscribed).map(c => c.email), kv, true);
 }
 
-module.exports = { addSubscriber, listSubscribers, unsubscribe, unsubUrl, renderEmail, sendTest, sendCampaign, sendSelected, validEmail };
+// ---------- Delivery confirmation (transactional: no unsubscribe line) ----------
+function renderDelivered({ buyerName = '', recipient = '', items = [], photos = [], message = '', date = '' }) {
+  const site = C.SITE_URL;
+  const first = String(buyerName || '').trim().split(/\s+/)[0] || 'there';
+  const pics = photos.map(safeUrl).filter(Boolean).slice(0, 12);
+  const cells = [];
+  for (let i = 0; i < pics.length; i += 2) {
+    const td = u => u ? `<td width="50%" style="padding:6px" valign="top"><a href="${esc(u)}"><img src="${esc(u)}" width="256" alt="Your delivered gift" style="display:block;width:100%;max-width:256px;height:auto;border:0;border-radius:10px"></a></td>` : '<td width="50%" style="padding:6px"></td>';
+    cells.push(`<tr>${td(pics[i])}${td(pics[i + 1])}</tr>`);
+  }
+  const list = items.map(i => `<li style="margin:0 0 4px">${esc(i)}</li>`).join('');
+  const intro = message && message.trim() ? bodyHtml(message) : `<p style="margin:0 0 18px">Hi ${esc(first)},</p><p style="margin:0 0 18px">Good news: your gift${recipient ? ` for <strong>${esc(recipient)}</strong>` : ''} has been delivered${date ? ` (${esc(date)})` : ''}. Here are photos of what we packed and sent, so you can see exactly what arrived.</p>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>Your gift has been delivered</title>
+<style>:root{color-scheme:light only}@media (max-width:620px){.px{padding-left:18px!important;padding-right:18px!important}}</style></head>
+<body style="margin:0;padding:0;background:#EDEAE0">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">Your gift${recipient ? ' for ' + esc(recipient) : ''} has been delivered. See the photos inside.&#8203;&nbsp;&#8203;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EDEAE0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Helvetica,Arial,sans-serif;color:#16260F">
+<tr><td style="padding:0;line-height:0;font-size:0"><a href="${site}/"><img src="${site}/img/email/header.png" width="600" alt="GiftGrid" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a></td></tr>
+<tr><td class="px" style="padding:32px 32px 8px">
+<h1 style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:28px;line-height:1.2;color:#16260F">Your gift has been delivered</h1>
+<div style="font-size:16px;line-height:1.6;color:#2b3826">${intro}</div>
+${list ? `<p style="margin:0 0 6px;font-size:14px;color:#56604E">Your order</p><ul style="margin:0 0 20px;padding-left:20px;font-size:15px;line-height:1.5">${list}</ul>` : ''}
+</td></tr>
+${cells.length ? `<tr><td class="px" style="padding:0 26px 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${cells.join('')}</table></td></tr>` : ''}
+<tr><td class="px" style="padding:14px 32px 30px;font-size:16px;line-height:1.6;color:#2b3826">
+<p style="margin:0 0 18px">Thank you for choosing GiftGrid. If you enjoyed the experience, a quick Google review helps others find us.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 8px"><tr><td style="background:#F7EA2C;border-radius:999px;border:1px solid #0F1E0C"><a href="${esc(C.REVIEW_URL || site)}" style="display:inline-block;padding:13px 26px;font-size:15px;font-weight:700;color:#0F1E0C;text-decoration:none">Leave a review</a></td></tr></table>
+</td></tr>
+<tr><td class="px" style="padding:22px 32px;background:#F4F1E8;font-size:13px;line-height:1.6;color:#56604E">
+<strong style="color:#16260F">GiftGrid</strong> · Gift boxes and hampers, delivered across Lagos<br>
+1b Saheed Owoyele Street, Ifako-Gbagada, Lagos<br>
+WhatsApp <a href="https://wa.me/${C.WHATSAPP}" style="color:#2C4A24">+234 808 944 0743</a> · <a href="${site}/" style="color:#2C4A24">giftgrid.com.ng</a><br><br>
+You are receiving this email because you placed an order with GiftGrid.
+</td></tr></table></td></tr></table></body></html>`;
+}
+async function sendDelivered(to, html, subject) {
+  return resend('/emails', { method: 'POST', body: JSON.stringify({ from: C.FROM_EMAIL, to, reply_to: C.REPLY_TO, subject, html }) });
+}
+
+module.exports = { renderDelivered, sendDelivered, addSubscriber, listSubscribers, unsubscribe, unsubUrl, renderEmail, sendTest, sendCampaign, sendSelected, validEmail };

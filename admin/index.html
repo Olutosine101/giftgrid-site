@@ -214,6 +214,16 @@ tr.det td{background:#FAF8F2;font-size:13px}
   </section>
 </main>
 
+<div class="modal" id="dlv" role="dialog" aria-modal="true" aria-labelledby="dlv_t"><div class="card" style="max-width:760px;max-height:92vh;overflow:auto">
+  <h2 id="dlv_t">Email delivery photos</h2>
+  <p class="muted" style="margin:0 0 12px;font-size:13px" id="dlv_to"></p>
+  <div class="fld"><label for="dlv_f">Photos (up to 12)</label><input type="file" id="dlv_f" accept="image/*" multiple></div>
+  <div id="dlv_thumbs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
+  <div class="fld"><label for="dlv_m">Message (optional; leave empty for the standard message)</label><textarea id="dlv_m" style="min-height:90px"></textarea></div>
+  <iframe id="dlv_prev" title="Email preview" style="width:100%;height:420px;border:1px solid var(--line);border-radius:12px;background:#EDEAE0;margin-bottom:12px"></iframe>
+  <div class="acts"><button class="btn ghost" id="dlv_test">Send me a test</button><button class="btn y" id="dlv_send">Send to buyer</button><button class="btn ghost" id="dlv_x">Close</button><span class="msg" id="dlv_msg"></span></div>
+</div></div>
+
 <div class="modal" id="confirm" role="dialog" aria-modal="true" aria-labelledby="cf_t"><div class="card">
   <h2 id="cf_t">Send this email?</h2>
   <p id="cf_d" style="margin:0"></p>
@@ -341,7 +351,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
         <dt>Heard about us</dt><dd>${esc([o.heard_from, o.utm].filter(Boolean).join(' · ')) || '<span class="muted">Not given</span>'}</dd>
         <dt>Marketing emails</dt><dd>${o.opt_in ? 'Opted in' : 'No'}</dd>
         ${o.status_at ? `<dt>Status updated</dt><dd>${esc(dt(o.status_at))}</dd>` : ''}
-      </dl></td></tr>` : '';
+      </dl><div style="margin-top:12px"><button class="btn sm" data-dlv="${esc(o.ref)}">${o.emailed ? 'Email delivery photos again' : 'Email delivery photos'}</button>${o.emailed ? ' <span class="muted" style="font-size:12px">Delivery email sent</span>' : ''}</div></td></tr>` : '';
       return `<tr class="ord" data-ref="${esc(o.ref)}"><td><b>${esc(o.order_id)}</b>${o.online ? '' : '<br><span class="muted">not from site</span>'}</td><td>${esc(dt(o.paid_at))}</td><td>${esc(o.buyer)}<br><span class="muted">${esc(o.buyer_phone || o.email)}</span></td><td>${esc(o.recipient)}</td><td>${esc(dshort(o.date))}<br><span class="muted">${esc(o.slot)}</span></td><td>${esc(o.items.map(i => i.qty + '× ' + i.name).join(', '))}</td><td class="n">${naira(o.amount)}</td>
         <td><select class="stsel" data-ref="${esc(o.ref)}" aria-label="Status for ${esc(o.order_id)}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${v}</option>`).join('')}</select></td></tr>${det}`;
     }).join('');
@@ -447,7 +457,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
   });
   $('cf_in').addEventListener('input', () => $('cf_go').disabled = $('cf_in').value.trim() !== 'SEND');
   $('cf_x').addEventListener('click', () => $('confirm').classList.remove('on'));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('confirm').classList.remove('on'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('confirm').classList.remove('on'); $('dlv').classList.remove('on'); } });
   $('cf_go').addEventListener('click', async () => {
     $('cf_go').disabled = true; $('cf_msg').className = 'msg'; $('cf_msg').textContent = 'Sending…';
     try {
@@ -506,6 +516,50 @@ tr.det td{background:#FAF8F2;font-size:13px}
   $('pickIn').addEventListener('blur', () => setTimeout(() => $('sugg').hidden = true, 150));
   $('pick').addEventListener('click', e => { if (e.target === $('pick') || e.target === $('chips')) $('pickIn').focus(); });
   document.addEventListener('click', e => { const b = e.target.closest('[data-mail]'); if (!b) return; setMode('pick'); addPick(b.dataset.mail, b.dataset.name); show('emails'); window.scrollTo(0, 0); });
+
+
+  // ---------- delivery photos email ----------
+  const DLV = { ref: null, photos: [] };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-dlv]'); if (!b) return; openDlv(b.dataset.dlv); });
+  function openDlv(ref) {
+    const o = S.orders.find(x => x.ref === ref); if (!o) return;
+    DLV.ref = ref; DLV.photos = []; $('dlv_thumbs').innerHTML = ''; $('dlv_m').value = ''; $('dlv_f').value = ''; $('dlv_msg').textContent = '';
+    $('dlv_to').textContent = 'To ' + (o.buyer || '') + ' <' + (o.email || 'no email') + '> · order ' + o.order_id;
+    $('dlv').classList.add('on'); dlvPreview();
+  }
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { const s = Math.min(1, 1400 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.82).split(',')[1]); };
+      img.onerror = () => rej(new Error('Could not read ' + file.name)); img.src = url;
+    });
+  }
+  $('dlv_f').addEventListener('change', async () => {
+    const files = [...$('dlv_f').files].slice(0, 12 - DLV.photos.length); const m = $('dlv_msg');
+    for (const f of files) {
+      m.className = 'msg'; m.textContent = 'Uploading ' + f.name + '…';
+      try { const r = await api('photos', { method: 'POST', body: JSON.stringify({ data: await shrink(f), type: 'image/jpeg' }) }); DLV.photos.push(r.url); drawThumbs(); }
+      catch (e) { m.className = 'msg bad'; m.textContent = e.message; return; }
+    }
+    m.textContent = ''; $('dlv_f').value = ''; dlvPreview();
+  });
+  function drawThumbs() {
+    $('dlv_thumbs').innerHTML = DLV.photos.map((u, i) => `<span style="position:relative"><img src="${esc(u)}" style="width:72px;height:90px;object-fit:cover;border-radius:8px;display:block"><button type="button" data-rm="${i}" aria-label="Remove photo" style="position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:#fff;cursor:pointer">×</button></span>`).join('');
+  }
+  $('dlv_thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; DLV.photos.splice(+b.dataset.rm, 1); drawThumbs(); dlvPreview(); });
+  let dt2; $('dlv_m').addEventListener('input', () => { clearTimeout(dt2); dt2 = setTimeout(dlvPreview, 500); });
+  const dlvBody = mode => JSON.stringify({ ref: DLV.ref, photos: DLV.photos, message: $('dlv_m').value, mode, confirm: mode === 'send' ? 'SEND' : undefined });
+  async function dlvPreview() { try { $('dlv_prev').srcdoc = await api('email/delivered', { method: 'POST', body: dlvBody('preview') }); } catch (e) { $('dlv_msg').className = 'msg bad'; $('dlv_msg').textContent = e.message; } }
+  $('dlv_x').addEventListener('click', () => $('dlv').classList.remove('on'));
+  $('dlv_test').addEventListener('click', async () => { const m = $('dlv_msg'); m.className = 'msg'; m.textContent = 'Sending test…'; try { const r = await api('email/delivered', { method: 'POST', body: dlvBody('test') }); m.className = 'msg ok'; m.textContent = 'Test sent to ' + r.to + '.'; } catch (e) { m.className = 'msg bad'; m.textContent = e.message; } });
+  $('dlv_send').addEventListener('click', async () => {
+    const m = $('dlv_msg'), b = $('dlv_send');
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Click again to send'; m.className = 'msg'; m.textContent = DLV.photos.length + ' photo' + (DLV.photos.length === 1 ? '' : 's') + ' will be emailed to the buyer.'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Send to buyer'; }, 6000); return; }
+    b.dataset.armed = ''; b.textContent = 'Send to buyer'; b.disabled = true; m.className = 'msg'; m.textContent = 'Sending…';
+    try { const r = await api('email/delivered', { method: 'POST', body: dlvBody('send') }); m.className = 'msg ok'; m.textContent = 'Sent to ' + r.to + '. Order marked delivered.'; const o = S.orders.find(x => x.ref === DLV.ref); if (o) { o.status = 'delivered'; o.emailed = true; renderOrders(); renderOverview(); } }
+    catch (e) { m.className = 'msg bad'; m.textContent = e.message; }
+    b.disabled = false;
+  });
 
   // ---------- boot ----------
   function showErr(m) { $('fatal').textContent = m; $('fatal').hidden = false; setTimeout(() => $('fatal').hidden = true, 6000); }

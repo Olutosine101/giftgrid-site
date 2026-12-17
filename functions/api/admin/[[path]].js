@@ -66,7 +66,7 @@ function normalise(t, statuses) {
     date: o.date || '', slot: o.slot || '', items: Array.isArray(o.items) ? o.items.map(i => ({ id: i.id, name: i.name, qty: i.qty, price: i.price })) : (o.box_name ? [{ id: o.box_id, name: o.box_name, qty: 1, price: o.box_price }] : []),
     subtotal: o.box_price || null, delivery_fee: o.delivery_fee || 0, card_message: o.card_message || '', instructions: o.instructions || '',
     backup_contact: o.backup_contact || '', heard_from: o.heard_from || '', utm: o.utm || '', opt_in: !!o.marketing_opt_in,
-    online: !!md && !!md.order, status: (statuses[ref] && statuses[ref].status) || 'paid', status_at: statuses[ref] && statuses[ref].at || null,
+    online: !!md && !!md.order, emailed: !!(statuses[ref] && statuses[ref].emailed), status: (statuses[ref] && statuses[ref].status) || 'paid', status_at: statuses[ref] && statuses[ref].at || null,
   };
 }
 async function orders(env, days) {
@@ -78,7 +78,7 @@ async function orders(env, days) {
     const m = j.meta || {}; if (!(j.data || []).length || (m.pageCount && page >= m.pageCount)) break;
   }
   const statuses = {};
-  if (env.GG_KV) await Promise.all(all.map(async t => { const v = await env.GG_KV.get('st:' + t.reference, 'json'); if (v) statuses[t.reference] = v; }));
+  if (env.GG_KV) await Promise.all(all.map(async t => { const [v, d] = await Promise.all([env.GG_KV.get('st:' + t.reference, 'json'), env.GG_KV.get('dlv:' + t.reference)]); if (v || d) statuses[t.reference] = { ...(v || { status: 'paid' }), emailed: !!d }; }));
   return all.map(t => normalise(t, statuses));
 }
 
@@ -214,6 +214,35 @@ export async function onRequest({ request, env, params }) {
       const f = emailFields(body); const r = await mkt.sendSelected(f, to, kv);
       if (kv && r.sent) await kv.put('camp:' + Date.now(), JSON.stringify({ subject: f.subject, at: new Date().toISOString(), by: auth.email, to: r.sent + (r.sent === 1 ? ' person' : ' people') }));
       return J(200, { ok: true, ...r });
+    }
+    if (route === 'photos' && request.method === 'POST') {
+      if (!kv) return J(503, { message: 'Photo uploads need the GG_KV store.' });
+      const type = /^image\/(jpeg|png|webp)$/.test(body.type || '') ? body.type : 'image/jpeg';
+      let bin;
+      try { bin = Uint8Array.from(atob(String(body.data || '')), c => c.charCodeAt(0)); } catch { return J(400, { message: 'Bad image data.' }); }
+      if (!bin.length || bin.length > 3 * 1024 * 1024) return J(400, { message: 'Image must be under 3 MB.' });
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+      await kv.put('ph:' + id, bin, { metadata: { type, by: auth.email }, expirationTtl: 60 * 60 * 24 * 365 });
+      return J(200, { id, url: `${new URL(request.url).origin}/api/p/${id}` });
+    }
+    if (route === 'email/delivered' && request.method === 'POST') {
+      const ref = String(body.ref || '');
+      if (!/^[A-Za-z0-9_-]+$/.test(ref)) return J(400, { message: 'Bad order reference.' });
+      const v = await paystack(env, '/transaction/verify/' + encodeURIComponent(ref));
+      const o = normalise(v.data || {}, {});
+      const photos = (Array.isArray(body.photos) ? body.photos : []).filter(u => /^https:\/\/(giftgrid\.com\.ng|[a-z0-9-]+\.giftgrid-site\.pages\.dev)\/api\/p\/[a-f0-9]{24}$/.test(u)).slice(0, 12);
+      const html = mkt.renderDelivered({ buyerName: o.buyer, recipient: o.recipient, items: o.items.map(i => i.qty + '× ' + i.name), photos, message: String(body.message || '').slice(0, 4000) });
+      const subject = 'Your GiftGrid gift has been delivered' + (o.recipient ? ' to ' + o.recipient.split(' ')[0] : '');
+      if (body.mode === 'preview') return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      if (body.mode === 'test') { await mkt.sendDelivered(auth.email, html, '[TEST] ' + subject); return J(200, { ok: true, to: auth.email }); }
+      if (body.mode !== 'send' || body.confirm !== 'SEND') return J(400, { message: 'Confirm before sending.' });
+      if (!mkt.validEmail(o.email)) return J(400, { message: 'This order has no buyer email.' });
+      await mkt.sendDelivered(o.email, html, subject);
+      if (kv) {
+        await kv.put('dlv:' + ref, JSON.stringify({ at: new Date().toISOString(), by: auth.email, to: o.email, photos: photos.length }));
+        await kv.put('st:' + ref, JSON.stringify({ status: 'delivered', at: new Date().toISOString(), by: auth.email }));
+      }
+      return J(200, { ok: true, to: o.email });
     }
     if (route === 'campaigns' && request.method === 'GET') {
       if (!kv) return J(200, { campaigns: [] });
