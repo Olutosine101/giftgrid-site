@@ -191,4 +191,28 @@ async function sendDelivered(to, html, subject) {
   return resend('/emails', { method: 'POST', body: JSON.stringify({ from: C.FROM_EMAIL, to, reply_to: C.REPLY_TO, subject, html }) });
 }
 
-module.exports = { renderDelivered, sendDelivered, addSubscriber, listSubscribers, unsubscribe, unsubUrl, renderEmail, sendTest, sendCampaign, sendSelected, validEmail };
+// ---------- Invoice / receipt email (transactional, PDF attached) ----------
+function renderInvoice({ message = '', title = 'Your invoice' }) {
+  const site = C.SITE_URL;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(title)}</title>
+<style>:root{color-scheme:light only}@media (max-width:620px){.px{padding-left:18px!important;padding-right:18px!important}}</style></head>
+<body style="margin:0;padding:0;background:#EDEAE0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EDEAE0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Helvetica,Arial,sans-serif;color:#16260F">
+<tr><td style="padding:0;line-height:0;font-size:0"><a href="${site}/"><img src="${site}/img/email/header.png" width="600" alt="GiftGrid" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a></td></tr>
+<tr><td class="px" style="padding:32px 32px 24px">
+<h1 style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:28px;line-height:1.2;color:#16260F">${esc(title)}</h1>
+<div style="font-size:16px;line-height:1.6;color:#2b3826">${bodyHtml(message)}</div>
+</td></tr>
+<tr><td class="px" style="padding:22px 32px;background:#F4F1E8;font-size:13px;line-height:1.6;color:#56604E">
+<strong style="color:#16260F">GiftGrid</strong> · Gift boxes and hampers, delivered across Lagos<br>
+1b Saheed Owoyele Street, Ifako-Gbagada, Lagos<br>
+WhatsApp <a href="https://wa.me/${C.WHATSAPP}" style="color:#2C4A24">+234 808 944 0743</a> · <a href="${site}/" style="color:#2C4A24">giftgrid.com.ng</a><br><br>
+You are receiving this email because you placed an order with GiftGrid.
+</td></tr></table></td></tr></table></body></html>`;
+}
+async function sendWithAttachment(to, html, subject, attachments) {
+  return resend('/emails', { method: 'POST', body: JSON.stringify({ from: C.FROM_EMAIL, to, reply_to: C.REPLY_TO, subject, html, attachments }) });
+}
+
+module.exports = { renderInvoice, sendWithAttachment, renderDelivered, sendDelivered, addSubscriber, listSubscribers, unsubscribe, unsubUrl, renderEmail, sendTest, sendCampaign, sendSelected, validEmail };

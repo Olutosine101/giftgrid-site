@@ -225,6 +225,25 @@ export async function onRequest({ request, env, params }) {
       await kv.put('ph:' + id, bin, { metadata: { type, by: auth.email }, expirationTtl: 60 * 60 * 24 * 365 });
       return J(200, { id, url: `${new URL(request.url).origin}/api/p/${id}` });
     }
+    if (route === 'email/invoice' && request.method === 'POST') {
+      // Sends a message with a PDF invoice/receipt attached (pdf = base64). Admin-only, never stored.
+      const to = String(body.to || '').trim();
+      const subject = String(body.subject || '').slice(0, 200);
+      const filename = String(body.filename || 'GiftGrid_Invoice.pdf').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80);
+      if (!/\.pdf$/i.test(filename)) return J(400, { message: 'Attachment must be a PDF.' });
+      const html = mkt.renderInvoice({ message: String(body.message || '').slice(0, 6000), title: String(body.title || 'Your invoice & receipt').slice(0, 120) });
+      if (body.mode === 'preview') return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      let b64 = typeof body.pdf === 'string' ? body.pdf.replace(/^data:[^,]*,/, '') : '';
+      if (!b64 || b64.length > 4_000_000) return J(400, { message: 'Missing or oversized PDF.' });
+      if (!subject) return J(400, { message: 'Subject is required.' });
+      const att = [{ filename, content: b64 }];
+      if (body.mode === 'test') { await mkt.sendWithAttachment(auth.email, html, '[TEST] ' + subject, att); return J(200, { ok: true, to: auth.email }); }
+      if (body.mode !== 'send' || body.confirm !== 'SEND') return J(400, { message: 'Confirm before sending.' });
+      if (!mkt.validEmail(to)) return J(400, { message: 'Invalid recipient email.' });
+      const r = await mkt.sendWithAttachment(to, html, subject, att);
+      if (kv) await kv.put('inv:' + Date.now(), JSON.stringify({ at: new Date().toISOString(), by: auth.email, to, subject, filename, id: r && r.id }));
+      return J(200, { ok: true, to, id: r && r.id });
+    }
     if (route === 'email/delivered' && request.method === 'POST') {
       const ref = String(body.ref || '');
       if (!/^[A-Za-z0-9_-]+$/.test(ref)) return J(400, { message: 'Bad order reference.' });
