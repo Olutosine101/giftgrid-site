@@ -190,6 +190,30 @@ function emailFields(b) {
   return f;
 }
 
+// ---------- Sent-email history ----------
+// Every real send is logged as log:<ts>-<rand> (metadata) and eml:<same> (the email's HTML, kept 1 year).
+async function logSend(kv, e, html) {
+  if (!kv) return;
+  const k = String(Date.now()).padStart(14, '0') + '-' + Math.random().toString(36).slice(2, 6);
+  await kv.put('log:' + k, JSON.stringify({ ...e, at: new Date().toISOString() }));
+  if (html) await kv.put('eml:' + k, html, { expirationTtl: 365 * 864e2 });
+}
+async function listAll(kv, prefix) {
+  const keys = []; let cursor;
+  do { const l = await kv.list({ prefix, cursor }); keys.push(...l.keys); cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  return keys;
+}
+async function history(kv) {
+  if (!kv) return [];
+  const [logs, camps, invs, dlvs] = await Promise.all(['log:', 'camp:', 'inv:', 'dlv:'].map(p => listAll(kv, p)));
+  const out = [];
+  await Promise.all(logs.slice(-300).map(async k => { const v = await kv.get(k.name, 'json'); if (v) out.push({ ...v, key: k.name.slice(4), view: v.hasHtml !== false }); }));
+  await Promise.all(camps.map(async k => { const v = await kv.get(k.name, 'json'); if (v) out.push({ type: 'Marketing', subject: v.subject, to: v.to || 'All subscribers', by: v.by, at: v.at }); }));
+  await Promise.all(invs.map(async k => { const v = await kv.get(k.name, 'json'); if (v) out.push({ type: 'Invoice', subject: v.subject, to: v.to, by: v.by, at: v.at, attachment: v.filename }); }));
+  await Promise.all(dlvs.map(async k => { const v = await kv.get(k.name, 'json'); if (v && !v.logged) out.push({ type: 'Delivery photos', subject: 'Your GiftGrid gift has been delivered', to: v.to, by: v.by, at: v.at, ref: k.name.slice(4), photos: v.photos }); }));
+  return out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+
 export async function onRequest({ request, env, params }) {
   globalThis.__GG_ENV = env;
   for (const [k, v] of Object.entries(env)) if (typeof v === 'string' && typeof process !== 'undefined') process.env[k] = v;
@@ -244,7 +268,7 @@ export async function onRequest({ request, env, params }) {
     if (route === 'email/send' && request.method === 'POST') {
       if (body.confirm !== 'SEND') return J(400, { message: 'Type SEND to confirm.' });
       const f = emailFields(body); const r = await mkt.sendCampaign(f, kv);
-      if (kv) await kv.put('camp:' + Date.now(), JSON.stringify({ subject: f.subject, at: new Date().toISOString(), by: auth.email, to: 'All subscribers (' + r.sent + ')' }));
+      await logSend(kv, { type: 'Marketing', subject: f.subject, by: auth.email, to: 'All subscribers (' + r.sent + ')' }, mkt.renderEmail(f, {}));
       return J(200, { ok: true, ...r });
     }
     if (route === 'email/send-selected' && request.method === 'POST') {
@@ -253,7 +277,7 @@ export async function onRequest({ request, env, params }) {
       if (!to.length) return J(400, { message: 'Choose at least one person.' });
       if (to.length > 100) return J(400, { message: 'Up to 100 people at a time. Use "All subscribers" for bigger sends.' });
       const f = emailFields(body); const r = await mkt.sendSelected(f, to, kv);
-      if (kv && r.sent) await kv.put('camp:' + Date.now(), JSON.stringify({ subject: f.subject, at: new Date().toISOString(), by: auth.email, to: r.sent + (r.sent === 1 ? ' person' : ' people') }));
+      if (r.sent) await logSend(kv, { type: 'Marketing', subject: f.subject, by: auth.email, to: to.length <= 3 ? to.join(', ') : r.sent + ' people', recipients: to.slice(0, 100) }, mkt.renderEmail(f, {}));
       return J(200, { ok: true, ...r });
     }
     if (route === 'photos' && request.method === 'POST') {
@@ -282,7 +306,7 @@ export async function onRequest({ request, env, params }) {
       if (body.mode !== 'send' || body.confirm !== 'SEND') return J(400, { message: 'Confirm before sending.' });
       if (!mkt.validEmail(to)) return J(400, { message: 'Invalid recipient email.' });
       const r = await mkt.sendWithAttachment(to, html, subject, att);
-      if (kv) await kv.put('inv:' + Date.now(), JSON.stringify({ at: new Date().toISOString(), by: auth.email, to, subject, filename, id: r && r.id }));
+      await logSend(kv, { type: 'Invoice', subject, by: auth.email, to, attachment: filename, id: r && r.id }, html);
       return J(200, { ok: true, to, id: r && r.id });
     }
     if (route === 'email/delivered' && request.method === 'POST') {
@@ -300,10 +324,19 @@ export async function onRequest({ request, env, params }) {
       if (!mkt.validEmail(o.email)) return J(400, { message: 'This order has no buyer email.' });
       await mkt.sendDelivered(o.email, html, subject);
       if (kv) {
-        await kv.put('dlv:' + ref, JSON.stringify({ at: new Date().toISOString(), by: auth.email, to: o.email, photos: photos.length }));
+        await kv.put('dlv:' + ref, JSON.stringify({ at: new Date().toISOString(), by: auth.email, to: o.email, photos: photos.length, logged: true }));
+        await logSend(kv, { type: 'Delivery photos', subject, by: auth.email, to: o.email, ref, photos: photos.length }, html);
         await kv.put('st:' + ref, JSON.stringify({ status: 'delivered', at: new Date().toISOString(), by: auth.email }));
       }
       return J(200, { ok: true, to: o.email });
+    }
+    if (route === 'history' && request.method === 'GET') return J(200, { emails: await history(kv) });
+    if (route === 'history/view' && request.method === 'GET') {
+      const k = url.searchParams.get('k') || '';
+      if (!kv || !/^\d{14}-[a-z0-9]{1,6}$/.test(k)) return J(400, { message: 'Bad key.' });
+      const h = await kv.get('eml:' + k);
+      if (!h) return new Response('<p style="font-family:sans-serif;padding:20px">This email\'s content was not saved.</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      return new Response(h, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "script-src 'none'" } });
     }
     if (route === 'campaigns' && request.method === 'GET') {
       if (!kv) return J(200, { campaigns: [] });

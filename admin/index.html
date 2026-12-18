@@ -210,7 +210,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
       </div>
       <div class="prev"><iframe id="e_prev" title="Email preview"></iframe></div>
     </div>
-    <div class="card" style="margin-top:16px"><h2>Sent campaigns</h2><div id="camps"></div></div>
+    <div class="card" style="margin-top:16px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Sent emails <span class="muted" id="hcount"></span></h2><span class="sp" style="flex:1"></span><input type="search" id="hq" placeholder="Search subject or email" aria-label="Search sent emails" style="max-width:220px"><select id="htype" aria-label="Filter by type"><option value="">All types</option><option>Marketing</option><option>Invoice</option><option>Delivery photos</option></select></div><div id="camps" style="margin-top:12px"></div></div>
   </section>
 </main>
 
@@ -234,6 +234,11 @@ tr.det td{background:#FAF8F2;font-size:13px}
   <div class="fld"><label for="mo_card">Gift card message</label><textarea id="mo_card" style="min-height:70px"></textarea></div>
   <div class="fld"><label for="mo_notes">Notes (only you see this)</label><textarea id="mo_notes" style="min-height:50px"></textarea></div>
   <div class="acts"><button class="btn y" id="mo_save">Save order</button><button class="btn ghost" id="mo_x">Close</button><span class="msg" id="mo_msg"></span></div>
+</div></div>
+<div class="modal" id="hv" role="dialog" aria-modal="true" aria-labelledby="hv_t"><div class="card" style="max-width:760px;max-height:92vh;overflow:auto">
+  <h2 id="hv_t">Email</h2>
+  <iframe id="hv_f" title="Sent email" sandbox="" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:#EDEAE0;margin-bottom:12px"></iframe>
+  <div class="acts"><button class="btn ghost" id="hv_x">Close</button></div>
 </div></div>
 <div class="modal" id="dlv" role="dialog" aria-modal="true" aria-labelledby="dlv_t"><div class="card" style="max-width:760px;max-height:92vh;overflow:auto">
   <h2 id="dlv_t">Email delivery photos</h2>
@@ -478,7 +483,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
   });
   $('cf_in').addEventListener('input', () => $('cf_go').disabled = $('cf_in').value.trim() !== 'SEND');
   $('cf_x').addEventListener('click', () => $('confirm').classList.remove('on'));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('confirm').classList.remove('on'); $('dlv').classList.remove('on'); $('mo').classList.remove('on'); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('confirm').classList.remove('on'); $('dlv').classList.remove('on'); $('mo').classList.remove('on'); $('hv').classList.remove('on'); } });
   $('cf_go').addEventListener('click', async () => {
     $('cf_go').disabled = true; $('cf_msg').className = 'msg'; $('cf_msg').textContent = 'Sending…';
     try {
@@ -491,9 +496,22 @@ tr.det td{background:#FAF8F2;font-size:13px}
     } catch (e) { $('cf_msg').textContent = e.message; $('cf_msg').className = 'msg bad'; $('cf_go').disabled = false; }
   });
   async function loadCamps() {
-    try { const c = (await api('campaigns')).campaigns; $('camps').innerHTML = c.length ? '<table><thead><tr><th>Sent</th><th>Subject</th><th>To</th><th>By</th></tr></thead><tbody>' + c.map(x => `<tr><td>${esc(dt(x.at))}</td><td>${esc(x.subject)}</td><td>${esc(x.to || 'All subscribers')}</td><td>${esc(x.by)}</td></tr>`).join('') + '</tbody></table>' : '<div class="empty">No campaigns sent yet.</div>'; }
+    try { S.hist = (await api('history')).emails; renderHist(); }
     catch (e) { $('camps').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
   }
+  function renderHist() {
+    const q = $('hq').value.trim().toLowerCase(), t = $('htype').value;
+    const rows = (S.hist || []).filter(x => (!t || x.type === t) && (!q || [x.subject, x.to, x.ref, x.attachment].join(' ').toLowerCase().includes(q)));
+    $('hcount').textContent = '(' + (S.hist || []).length + ')';
+    $('camps').innerHTML = rows.length ? '<div class="tw"><table><thead><tr><th>Sent</th><th>Type</th><th>Subject</th><th>To</th><th>Details</th><th>By</th><th></th></tr></thead><tbody>' + rows.map(x => `<tr><td>${esc(dt(x.at))}</td><td><span class="pill">${esc(x.type || 'Marketing')}</span></td><td>${esc(x.subject)}</td><td>${esc(x.to)}</td><td class="muted">${esc([x.ref, x.attachment ? '📎 ' + x.attachment : '', x.photos ? x.photos + ' photo' + (x.photos > 1 ? 's' : '') : ''].filter(Boolean).join(' · '))}</td><td class="muted">${esc(x.by || '')}</td><td class="act">${x.key ? `<button class="btn ghost sm" data-hview="${esc(x.key)}" data-hsub="${esc(x.subject)}">View</button>` : ''}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="empty">No emails found.</div>';
+  }
+  $('hq').addEventListener('input', renderHist); $('htype').addEventListener('change', renderHist);
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-hview]'); if (!b) return;
+    $('hv_t').textContent = b.dataset.hsub; $('hv').classList.add('on'); $('hv_f').srcdoc = '<p style="font-family:sans-serif;padding:20px">Loading…</p>';
+    try { const r = await fetch('/api/admin/history/view?k=' + encodeURIComponent(b.dataset.hview), { credentials: 'same-origin' }); $('hv_f').srcdoc = await r.text(); } catch (err) { $('hv_f').srcdoc = '<p>' + esc(err.message) + '</p>'; }
+  });
+
 
 
   // ---------- recipients ----------
@@ -545,6 +563,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
   // ---------- manual orders ----------
   $('mo_open').addEventListener('click', () => { $('mo_msg').textContent = ''; if (!$('mo_paid').value) $('mo_paid').value = new Date().toISOString().slice(0, 10); $('mo').classList.add('on'); $('mo_buyer').focus(); });
   $('mo_x').addEventListener('click', () => $('mo').classList.remove('on'));
+  $('hv_x').addEventListener('click', () => $('hv').classList.remove('on'));
   $('mo_save').addEventListener('click', async () => {
     const m = $('mo_msg'), v = id => $(id).value.trim(), qty = parseInt(v('mo_qty'), 10) || 1, amt = Number(v('mo_amt')) || 0, dfee = Number(v('mo_dfee')) || 0;
     const body = { buyer: v('mo_buyer'), email: v('mo_email'), buyer_phone: v('mo_bphone'), paid_at: v('mo_paid') ? v('mo_paid') + 'T12:00:00Z' : '', channel: v('mo_chan'),
