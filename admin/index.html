@@ -42,7 +42,7 @@ h1{font-family:Fraunces,serif;font-weight:500;font-size:30px;margin:0}
 h2{font-size:15px;font-weight:700;margin:0 0 12px}
 .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 .bar .sp{flex:1}
-select,input[type=text],input[type=email],input[type=url],input[type=search],textarea{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;min-height:40px}
+select,input:not([type]),input[type=text],input[type=email],input[type=url],input[type=search],input[type=tel],input[type=number],input[type=date],textarea{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;min-height:40px}
 select{-webkit-appearance:none;appearance:none;padding-right:40px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2316260F' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;cursor:pointer}
 .stsel{padding-right:32px!important;background-position:right 10px center!important}
 textarea{width:100%;min-height:200px;resize:vertical;line-height:1.5}
@@ -89,7 +89,9 @@ tr.det td{background:#FAF8F2;font-size:13px}
 .lbar i{display:block;height:100%;background:var(--forest);border-radius:4px}
 .compose{grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);align-items:start}
 @media (max-width:860px){.compose{grid-template-columns:1fr}}
-.fld{display:grid;gap:5px;margin-bottom:12px}
+.fld{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}@media (max-width:640px){.fgrid{grid-template-columns:1fr}}
+input[type=date]{appearance:none;-webkit-appearance:none;line-height:20px;height:40px;padding-top:0;padding-bottom:0}input[type=number]{-moz-appearance:textfield}input:focus,select:focus,textarea:focus{outline:2px solid var(--ink,#16260F);outline-offset:1px}
 .fld label{font-size:12px;font-weight:500;color:var(--mute)}
 .fld input{width:100%}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -102,6 +104,8 @@ tr.det td{background:#FAF8F2;font-size:13px}
 .modal.on{display:flex}
 .modal .card{max-width:440px;width:100%}
 .modal input{width:100%;margin:10px 0 16px}
+.modal .fld input,.modal .fld textarea,.modal .fld select{margin:0}
+.modal .fld textarea{min-height:80px}
 [hidden]{display:none!important}
 .empty{padding:28px;text-align:center;color:var(--mute)}
 .seg{display:inline-flex;justify-self:start;background:#EFECE3;border-radius:999px;padding:3px;margin-bottom:14px}
@@ -216,23 +220,23 @@ tr.det td{background:#FAF8F2;font-size:13px}
 
 <div class="modal" id="mo" role="dialog" aria-modal="true" aria-labelledby="mo_t"><div class="card" style="max-width:760px;max-height:92vh;overflow:auto">
   <h2 id="mo_t">Add an order paid outside the site</h2>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px">
-  <div class="fld"><label for="mo_buyer">Customer name</label><input id="mo_buyer"></div>
+  <div class="fgrid">
+  <div class="fld"><label for="mo_buyer">Customer name</label><input id="mo_buyer" type="text"></div>
   <div class="fld"><label for="mo_email">Customer email</label><input id="mo_email" type="email"></div>
-  <div class="fld"><label for="mo_bphone">Customer phone</label><input id="mo_bphone"></div>
+  <div class="fld"><label for="mo_bphone">Customer phone</label><input id="mo_bphone" type="tel"></div>
   <div class="fld"><label for="mo_paid">Paid on</label><input id="mo_paid" type="date"></div>
-  <div class="fld"><label for="mo_item">Item</label><input id="mo_item" placeholder="Sweet Tooth &amp; Craving"></div>
+  <div class="fld"><label for="mo_item">Item</label><input id="mo_item" type="text" placeholder="Sweet Tooth &amp; Craving"></div>
   <div class="fld"><label for="mo_qty">Quantity</label><input id="mo_qty" type="number" min="1" value="1"></div>
-  <div class="fld"><label for="mo_amt">Total paid (₦)</label><input id="mo_amt" type="number" min="0"></div>
-  <div class="fld"><label for="mo_dfee">Of which delivery (₦)</label><input id="mo_dfee" type="number" min="0"></div>
-  <div class="fld"><label for="mo_chan">Paid by</label><input id="mo_chan" value="Bank transfer"></div>
+  <div class="fld"><label for="mo_amt">Total paid (₦)</label><input id="mo_amt" type="number" min="0" inputmode="numeric" placeholder="48000"></div>
+  <div class="fld"><label for="mo_dfee">Of which delivery (₦)</label><input id="mo_dfee" type="number" min="0" inputmode="numeric" placeholder="8000"></div>
+  <div class="fld"><label for="mo_chan">Paid by</label><input id="mo_chan" type="text" value="Bank transfer"></div>
   <div class="fld"><label for="mo_date">Delivery date</label><input id="mo_date" type="date"></div>
-  <div class="fld"><label for="mo_rec">Recipient name</label><input id="mo_rec"></div>
-  <div class="fld"><label for="mo_rphone">Recipient phone</label><input id="mo_rphone"></div>
+  <div class="fld"><label for="mo_rec">Recipient name</label><input id="mo_rec" type="text"></div>
+  <div class="fld"><label for="mo_rphone">Recipient phone</label><input id="mo_rphone" type="tel"></div>
   </div>
-  <div class="fld"><label for="mo_addr">Delivery address</label><input id="mo_addr"></div>
-  <div class="fld"><label for="mo_card">Gift card message</label><textarea id="mo_card" style="min-height:70px"></textarea></div>
-  <div class="fld"><label for="mo_notes">Notes (only you see this)</label><textarea id="mo_notes" style="min-height:50px"></textarea></div>
+  <div class="fld"><label for="mo_addr">Delivery address</label><input id="mo_addr" type="text"></div>
+  <div class="fld"><label for="mo_card">Gift card message</label><textarea id="mo_card" style="min-height:80px"></textarea></div>
+  <div class="fld"><label for="mo_notes">Notes (only you see this)</label><textarea id="mo_notes" style="min-height:60px"></textarea></div>
   <div class="acts"><button class="btn y" id="mo_save">Save order</button><button class="btn ghost" id="mo_x">Close</button><span class="msg" id="mo_msg"></span></div>
 </div></div>
 <div class="modal" id="hv" role="dialog" aria-modal="true" aria-labelledby="hv_t"><div class="card" style="max-width:760px;max-height:92vh;overflow:auto">
