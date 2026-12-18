@@ -72,7 +72,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
 .tw{overflow-x:auto}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;border-radius:999px;padding:2px 10px;background:#EFECE3;white-space:nowrap}
 .pill::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
-.st-paid{color:#5F6B57}.st-packing{color:#1E5AA8}.st-out_for_delivery{color:#9A6700}.st-delivered{color:#2E7D32}.st-issue{color:#B3261E}.st-cancelled{color:#757575}
+.st-awaiting{color:#B26A00}.st-paid{color:#5F6B57}.st-packing{color:#1E5AA8}.st-out_for_delivery{color:#9A6700}.st-delivered{color:#2E7D32}.st-issue{color:#B3261E}.st-cancelled{color:#757575}
 .stsel{min-height:32px;padding:4px 8px;font-size:13px}
 .muted{color:var(--mute)}
 .note{background:#FFF8D6;border:1px solid #EADF8F;border-radius:12px;padding:14px 16px;margin-bottom:18px}
@@ -230,6 +230,7 @@ input[type=date]{appearance:none;-webkit-appearance:none;line-height:20px;height
   <div class="fld"><label for="mo_amt">Total paid (₦)</label><input id="mo_amt" type="number" min="0" inputmode="numeric" placeholder="48000"></div>
   <div class="fld"><label for="mo_dfee">Of which delivery (₦)</label><input id="mo_dfee" type="number" min="0" inputmode="numeric" placeholder="8000"></div>
   <div class="fld"><label for="mo_chan">Paid by</label><input id="mo_chan" type="text" value="Bank transfer"></div>
+  <div class="fld"><label for="mo_st">Payment</label><select id="mo_st"><option value="paid">Paid</option><option value="awaiting">Awaiting payment</option></select></div>
   <div class="fld"><label for="mo_date">Delivery date</label><input id="mo_date" type="date"></div>
   <div class="fld"><label for="mo_rec">Recipient name</label><input id="mo_rec" type="text"></div>
   <div class="fld"><label for="mo_rphone">Recipient phone</label><input id="mo_rphone" type="tel"></div>
@@ -271,7 +272,7 @@ input[type=date]{appearance:none;-webkit-appearance:none;line-height:20px;height
   const dt = s => s ? new Date(s).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }) : '';
   const dshort = s => s ? new Date(s + (s.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' }) : '';
   const lagosDay = s => new Date(s).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
-  const STATUS = { paid: 'New (paid)', packing: 'Packing', out_for_delivery: 'Out for delivery', delivered: 'Delivered', issue: 'Problem', cancelled: 'Cancelled' };
+  const STATUS = { awaiting: 'Awaiting payment', paid: 'New (paid)', packing: 'Packing', out_for_delivery: 'Out for delivery', delivered: 'Delivered', issue: 'Problem', cancelled: 'Cancelled' };
   const S = { me: null, orders: [], subs: null, visits: null, open: null };
 
   async function api(path, opts) {
@@ -340,7 +341,7 @@ input[type=date]{appearance:none;-webkit-appearance:none;line-height:20px;height
   }
   function inPeriod(o) { return new Date(o.paid_at) >= new Date(Date.now() - days() * 864e5); }
   function renderOverview() {
-    const os = S.orders.filter(inPeriod), rev = os.reduce((t, o) => t + o.amount, 0);
+    const os = S.orders.filter(inPeriod).filter(o => !['awaiting', 'cancelled'].includes(o.status)), rev = os.reduce((t, o) => t + o.amount, 0);
     const pending = S.orders.filter(o => !['delivered', 'cancelled'].includes(o.status));
     const emails = new Set(os.map(o => o.email.toLowerCase()));
     const tiles = [
@@ -407,7 +408,7 @@ input[type=date]{appearance:none;-webkit-appearance:none;line-height:20px;height
     S.orders.forEach(o => {
       const k = (o.email || o.buyer_phone || o.buyer).toLowerCase();
       const c = by[k] = by[k] || { name: o.buyer, email: o.email, phone: o.buyer_phone, n: 0, spent: 0, last: o.paid_at, opt: false };
-      c.n++; c.spent += o.amount; if (o.paid_at > c.last) c.last = o.paid_at; c.opt = c.opt || o.opt_in;
+      if (o.status === 'awaiting' || o.status === 'cancelled') return; c.n++; c.spent += o.amount; if (o.paid_at > c.last) c.last = o.paid_at; c.opt = c.opt || o.opt_in;
     });
     const subs = new Set((S.subs || []).filter(s => !s.unsubscribed).map(s => s.email.toLowerCase()));
     const q = $('cq').value.trim().toLowerCase();
@@ -572,7 +573,7 @@ input[type=date]{appearance:none;-webkit-appearance:none;line-height:20px;height
     const m = $('mo_msg'), v = id => $(id).value.trim(), qty = parseInt(v('mo_qty'), 10) || 1, amt = Number(v('mo_amt')) || 0, dfee = Number(v('mo_dfee')) || 0;
     const body = { buyer: v('mo_buyer'), email: v('mo_email'), buyer_phone: v('mo_bphone'), paid_at: v('mo_paid') ? v('mo_paid') + 'T12:00:00Z' : '', channel: v('mo_chan'),
       items: [{ name: v('mo_item'), qty, price: Math.round((amt - dfee) / qty) }], amount: amt, delivery_fee: dfee, date: v('mo_date'),
-      recipient: v('mo_rec'), recipient_phone: v('mo_rphone'), address: v('mo_addr'), card_message: $('mo_card').value, notes: $('mo_notes').value };
+      recipient: v('mo_rec'), recipient_phone: v('mo_rphone'), address: v('mo_addr'), card_message: $('mo_card').value, notes: $('mo_notes').value, status: $('mo_st').value };
     m.className = 'msg'; m.textContent = 'Saving…';
     try { const r = await api('orders/manual', { method: 'POST', body: JSON.stringify(body) }); S.orders.unshift(r.order); renderOrders(); renderOverview(); renderCustomers(); m.className = 'msg ok'; m.textContent = 'Saved as ' + r.ref + '.'; setTimeout(() => $('mo').classList.remove('on'), 900); }
     catch (e) { m.className = 'msg err'; m.textContent = e.message; }

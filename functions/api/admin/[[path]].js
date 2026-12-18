@@ -11,7 +11,7 @@
 //   PAYSTACK_SECRET_KEY, RESEND_API_KEY           already set
 import mkt from '../../../netlify/functions/_mkt.js';
 
-const STATUSES = ['paid', 'packing', 'out_for_delivery', 'delivered', 'issue', 'cancelled'];
+const STATUSES = ['awaiting', 'paid', 'packing', 'out_for_delivery', 'delivered', 'issue', 'cancelled'];
 const J = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
 
 // ---------- Cloudflare Access JWT check ----------
@@ -251,7 +251,9 @@ export async function onRequest({ request, env, params }) {
       else { const a = crypto.getRandomValues(new Uint8Array(6)); ref = 'GGM-' + Array.from(a, x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join(''); }
       o.order_id = ref; o.added_by = auth.email; o.added_at = new Date().toISOString();
       await kv.put('mo:' + ref, JSON.stringify(o));
-      return J(200, { ok: true, ref, order: { ...o, ref, online: false, manual: true, emailed: false, status: 'paid' } });
+      const st0 = STATUSES.includes(body.status) ? body.status : 'paid';
+      if (!body.ref && st0 !== 'paid') await kv.put('st:' + ref, JSON.stringify({ status: st0, at: new Date().toISOString(), by: auth.email }));
+      return J(200, { ok: true, ref, order: { ...o, ref, online: false, manual: true, emailed: false, status: STATUSES.includes(body.status) ? body.status : 'paid' } });
     }
     if (route === 'status' && request.method === 'POST') {
       if (!kv) return J(503, { message: 'Order statuses need the GG_KV store to be connected.' });
