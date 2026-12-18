@@ -55,7 +55,9 @@ textarea{width:100%;min-height:200px;resize:vertical;line-height:1.5}
 .two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:start}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .tile .k{font-size:12px;color:var(--mute);font-weight:500}
-.tile .v{font-family:Fraunces,serif;font-size:30px;margin-top:4px;line-height:1.1}
+.tile{min-width:0;container-type:inline-size}
+.tile .v{font-family:Fraunces,serif;font-size:30px;margin-top:4px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v.long{font-size:clamp(18px,14cqi,30px)}
 .tile .s{font-size:12px;color:var(--mute);margin-top:4px}
 table{width:100%;border-collapse:collapse}
 th{text-align:left;font-size:12px;font-weight:500;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -345,14 +347,14 @@ input[type=date]{appearance:none;-webkit-appearance:none;line-height:20px;height
     const pending = S.orders.filter(o => !['delivered', 'cancelled'].includes(o.status));
     const emails = new Set(os.map(o => o.email.toLowerCase()));
     const tiles = [
-      ['Revenue', naira(rev), os.length + ' paid orders'],
+      ['Revenue', rev >= 1e6 ? '₦' + (rev / 1e6).toFixed(rev >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'M' : naira(rev), (rev >= 1e6 ? naira(rev) + ' · ' : '') + os.length + ' paid orders'],
       ['Average order', naira(os.length ? rev / os.length : 0), 'including delivery'],
       ['Customers', num(emails.size), 'unique buyers'],
       ['To deliver', num(pending.length), 'not yet marked delivered'],
       ['Subscribers', S.subs ? num(S.subs.length) : '…', 'email list'],
       ['Visits', S.visits && S.visits.configured ? num(S.visits.daily.reduce((t, x) => t + x.visits, 0)) : '–', S.visits && !S.visits.configured ? 'not connected yet' : 'this period'],
     ];
-    $('tiles').innerHTML = tiles.map(t => `<div class="card tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('');
+    $('tiles').innerHTML = tiles.map(t => `<div class="card tile"><div class="k">${t[0]}</div><div class="v${String(t[1]).length > 9 ? ' long' : ''}" title="${t[1]}">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('');
     const map = {}; os.forEach(o => { const k = lagosDay(o.paid_at); map[k] = map[k] || { v: 0, c: 0 }; map[k].v += o.amount; map[k].c++; });
     bars($('revChart'), fillDays(map, Math.min(days(), 90)).map(d => ({ k: d.k, v: d.v, x: d.c ? d.c + ' order' + (d.c > 1 ? 's' : '') : '' })), naira);
     const todo = pending.slice().sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).slice(0, 8);
