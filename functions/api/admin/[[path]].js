@@ -192,10 +192,11 @@ function emailFields(b) {
 
 // ---------- Sent-email history ----------
 // Every real send is logged as log:<ts>-<rand> (metadata) and eml:<same> (the email's HTML, kept 1 year).
-async function logSend(kv, e, html) {
+async function logSend(kv, e, html, at) {
   if (!kv) return;
-  const k = String(Date.now()).padStart(14, '0') + '-' + Math.random().toString(36).slice(2, 6);
-  await kv.put('log:' + k, JSON.stringify({ ...e, at: new Date().toISOString() }));
+  const t = at ? Date.parse(at) : Date.now();
+  const k = String(t).padStart(14, '0') + '-' + Math.random().toString(36).slice(2, 6);
+  await kv.put('log:' + k, JSON.stringify({ ...e, at: new Date(t).toISOString() }));
   if (html) await kv.put('eml:' + k, html, { expirationTtl: 365 * 864e2 });
 }
 async function listAll(kv, prefix) {
@@ -329,6 +330,35 @@ export async function onRequest({ request, env, params }) {
         await kv.put('st:' + ref, JSON.stringify({ status: 'delivered', at: new Date().toISOString(), by: auth.email }));
       }
       return J(200, { ok: true, to: o.email });
+    }
+    if (route === 'history/backfill' && request.method === 'POST') {
+      // One-off: rebuild the HTML of emails sent before history was saved, so they can be viewed.
+      if (!kv) return J(503, { message: 'Needs GG_KV.' });
+      if (body.dry) {
+        const [camps, invs, dlvs, phs] = await Promise.all(['camp:', 'inv:', 'dlv:', 'ph:'].map(p => listAll(kv, p)));
+        const get = async ks => Promise.all(ks.map(async k => ({ k: k.name, v: await kv.get(k.name, 'json') })));
+        return J(200, { camp: await get(camps), inv: await get(invs), dlv: (await get(dlvs)).filter(x => x.v && !x.v.logged),
+          photos: phs.map(k => ({ id: k.name.slice(3), at: k.expiration ? new Date((k.expiration - 365 * 86400) * 1000).toISOString() : null })) });
+      }
+      const done = [];
+      for (const it of (Array.isArray(body.items) ? body.items : []).slice(0, 20)) {
+        const lk = String(it.legacy || '');
+        if (lk.startsWith('inv:')) {
+          const v = await kv.get(lk, 'json'); if (!v) continue;
+          const html = mkt.renderInvoice({ message: String(it.message || '').slice(0, 6000), title: String(it.title || 'Your invoice & receipt').slice(0, 120) });
+          await logSend(kv, { type: 'Invoice', subject: v.subject, by: v.by, to: v.to, attachment: v.filename, id: v.id, rebuilt: true }, html, v.at);
+          await kv.delete(lk); done.push(lk);
+        } else if (lk.startsWith('dlv:')) {
+          const ref = lk.slice(4); const v = await kv.get(lk, 'json'); if (!v || v.logged) continue;
+          let o; if (ref.startsWith('GGM-')) o = await kv.get('mo:' + ref, 'json'); else { const t = await paystack(env, '/transaction/verify/' + encodeURIComponent(ref)); o = normalise(t.data || {}, {}); }
+          const photos = (Array.isArray(it.photos) ? it.photos : []).filter(u => /^https:\/\/giftgrid\.com\.ng\/api\/p\/[a-f0-9]{24}$/.test(u)).slice(0, 12);
+          const html = mkt.renderDelivered({ buyerName: o.buyer, recipient: o.recipient, items: o.items.map(i => i.qty + '× ' + i.name), photos, message: String(it.message || '').slice(0, 4000) });
+          const subject = 'Your GiftGrid gift has been delivered' + (o.recipient ? ' to ' + o.recipient.split(' ')[0] : '');
+          await logSend(kv, { type: 'Delivery photos', subject, by: v.by, to: v.to, ref, photos: photos.length, rebuilt: true }, html, v.at);
+          await kv.put(lk, JSON.stringify({ ...v, logged: true })); done.push(lk);
+        }
+      }
+      return J(200, { ok: true, done });
     }
     if (route === 'history' && request.method === 'GET') return J(200, { emails: await history(kv) });
     if (route === 'history/view' && request.method === 'GET') {
