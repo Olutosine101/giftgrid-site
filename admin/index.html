@@ -159,9 +159,9 @@ tr.det td{background:#FAF8F2;font-size:13px}
   <section data-pane="orders" hidden>
     <div class="bar"><h1>Orders</h1><span class="sp"></span>
       <input type="search" id="oq" placeholder="Search name, phone, order no." aria-label="Search orders">
-      <select id="ofilter" aria-label="Filter by status"><option value="">All statuses</option></select><button class="btn ghost rf" data-refresh><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5"/><path d="M5 3v3.8h3.8M19 21v-3.8h-3.8"/></svg>Refresh</button></div>
+      <select id="ofilter" aria-label="Filter by status"><option value="">All statuses</option></select><button class="btn ghost" id="mo_open">+ Add order</button><button class="btn ghost rf" data-refresh><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5"/><path d="M5 3v3.8h3.8M19 21v-3.8h-3.8"/></svg>Refresh</button></div>
     <div class="card tw"><table><thead><tr><th>Order</th><th>Paid</th><th>Customer</th><th>Recipient</th><th>Delivery</th><th>Items</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody id="otbody"></tbody></table></div>
-    <p class="muted" style="font-size:12px;margin-top:10px">Click a row for full details. Status changes are saved straight away.</p>
+    <p class="muted" style="font-size:12px;margin-top:10px">Click a row for full details. Status changes are saved straight away. Use “Add order” for orders paid outside the website (bank transfer, USD, WhatsApp).</p>
   </section>
 
   <!-- CUSTOMERS -->
@@ -214,6 +214,27 @@ tr.det td{background:#FAF8F2;font-size:13px}
   </section>
 </main>
 
+<div class="modal" id="mo" role="dialog" aria-modal="true" aria-labelledby="mo_t"><div class="card" style="max-width:760px;max-height:92vh;overflow:auto">
+  <h2 id="mo_t">Add an order paid outside the site</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px">
+  <div class="fld"><label for="mo_buyer">Customer name</label><input id="mo_buyer"></div>
+  <div class="fld"><label for="mo_email">Customer email</label><input id="mo_email" type="email"></div>
+  <div class="fld"><label for="mo_bphone">Customer phone</label><input id="mo_bphone"></div>
+  <div class="fld"><label for="mo_paid">Paid on</label><input id="mo_paid" type="date"></div>
+  <div class="fld"><label for="mo_item">Item</label><input id="mo_item" placeholder="Sweet Tooth &amp; Craving"></div>
+  <div class="fld"><label for="mo_qty">Quantity</label><input id="mo_qty" type="number" min="1" value="1"></div>
+  <div class="fld"><label for="mo_amt">Total paid (₦)</label><input id="mo_amt" type="number" min="0"></div>
+  <div class="fld"><label for="mo_dfee">Of which delivery (₦)</label><input id="mo_dfee" type="number" min="0"></div>
+  <div class="fld"><label for="mo_chan">Paid by</label><input id="mo_chan" value="Bank transfer"></div>
+  <div class="fld"><label for="mo_date">Delivery date</label><input id="mo_date" type="date"></div>
+  <div class="fld"><label for="mo_rec">Recipient name</label><input id="mo_rec"></div>
+  <div class="fld"><label for="mo_rphone">Recipient phone</label><input id="mo_rphone"></div>
+  </div>
+  <div class="fld"><label for="mo_addr">Delivery address</label><input id="mo_addr"></div>
+  <div class="fld"><label for="mo_card">Gift card message</label><textarea id="mo_card" style="min-height:70px"></textarea></div>
+  <div class="fld"><label for="mo_notes">Notes (only you see this)</label><textarea id="mo_notes" style="min-height:50px"></textarea></div>
+  <div class="acts"><button class="btn y" id="mo_save">Save order</button><button class="btn ghost" id="mo_x">Close</button><span class="msg" id="mo_msg"></span></div>
+</div></div>
 <div class="modal" id="dlv" role="dialog" aria-modal="true" aria-labelledby="dlv_t"><div class="card" style="max-width:760px;max-height:92vh;overflow:auto">
   <h2 id="dlv_t">Email delivery photos</h2>
   <p class="muted" style="margin:0 0 12px;font-size:13px" id="dlv_to"></p>
@@ -304,7 +325,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
   async function loadOrders() {
     const d = days();
     $('tiles').innerHTML = '<div class="card empty">Loading…</div>';
-    try { S.orders = (await api('orders?days=' + Math.max(d, 90))).orders; }
+    try { S.orders = (await api('orders?days=' + Math.max(d, 90))).orders.sort((a, b) => String(b.paid_at).localeCompare(String(a.paid_at))); }
     catch (e) { return fail(e, 'tiles'); }
     renderOverview(); renderOrders(); renderCustomers();
   }
@@ -339,7 +360,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
     if (!rows.length) { $('otbody').innerHTML = '<tr><td colspan="8" class="empty">No orders found.</td></tr>'; return; }
     $('otbody').innerHTML = rows.map(o => {
       const det = S.open === o.ref ? `<tr class="det"><td colspan="8"><dl>
-        <dt>Order no.</dt><dd>${esc(o.order_id)} <span class="muted">(Paystack ref ${esc(o.ref)}, ${esc(o.channel)})</span></dd>
+        <dt>Order no.</dt><dd>${esc(o.order_id)} <span class="muted">(${o.manual ? 'Added by hand, paid by ' + esc(o.channel) : 'Paystack ref ' + esc(o.ref) + ', ' + esc(o.channel)})</span></dd>${o.notes ? `<dt>Notes</dt><dd>${esc(o.notes)}</dd>` : ''}
         <dt>Buyer</dt><dd>${esc(o.buyer)} · ${esc(o.buyer_phone)} · <a href="mailto:${esc(o.email)}">${esc(o.email)}</a></dd>
         <dt>Recipient</dt><dd>${esc(o.recipient)} · ${esc(o.recipient_phone)}${o.recipient_phone ? ` · <a href="https://wa.me/${esc(o.recipient_phone.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</dd>
         <dt>Address</dt><dd>${esc(o.address)} ${o.zone ? '<span class="muted">(' + esc(o.zone) + ')</span>' : ''}</dd>
@@ -352,7 +373,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
         <dt>Marketing emails</dt><dd>${o.opt_in ? 'Opted in' : 'No'}</dd>
         ${o.status_at ? `<dt>Status updated</dt><dd>${esc(dt(o.status_at))}</dd>` : ''}
       </dl><div style="margin-top:12px"><button class="btn sm" data-dlv="${esc(o.ref)}">${o.emailed ? 'Email delivery photos again' : 'Email delivery photos'}</button>${o.emailed ? ' <span class="muted" style="font-size:12px">Delivery email sent</span>' : ''}</div></td></tr>` : '';
-      return `<tr class="ord" data-ref="${esc(o.ref)}"><td><b>${esc(o.order_id)}</b>${o.online ? '' : '<br><span class="muted">not from site</span>'}</td><td>${esc(dt(o.paid_at))}</td><td>${esc(o.buyer)}<br><span class="muted">${esc(o.buyer_phone || o.email)}</span></td><td>${esc(o.recipient)}</td><td>${esc(dshort(o.date))}<br><span class="muted">${esc(o.slot)}</span></td><td>${esc(o.items.map(i => i.qty + '× ' + i.name).join(', '))}</td><td class="n">${naira(o.amount)}</td>
+      return `<tr class="ord" data-ref="${esc(o.ref)}"><td><b>${esc(o.order_id)}</b>${o.online ? '' : `<br><span class="muted">${o.manual ? 'added by hand' : 'not from site'}</span>`}</td><td>${esc(dt(o.paid_at))}</td><td>${esc(o.buyer)}<br><span class="muted">${esc(o.buyer_phone || o.email)}</span></td><td>${esc(o.recipient)}</td><td>${esc(dshort(o.date))}<br><span class="muted">${esc(o.slot)}</span></td><td>${esc(o.items.map(i => i.qty + '× ' + i.name).join(', '))}</td><td class="n">${naira(o.amount)}</td>
         <td><select class="stsel" data-ref="${esc(o.ref)}" aria-label="Status for ${esc(o.order_id)}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${v}</option>`).join('')}</select></td></tr>${det}`;
     }).join('');
   }
@@ -457,7 +478,7 @@ tr.det td{background:#FAF8F2;font-size:13px}
   });
   $('cf_in').addEventListener('input', () => $('cf_go').disabled = $('cf_in').value.trim() !== 'SEND');
   $('cf_x').addEventListener('click', () => $('confirm').classList.remove('on'));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('confirm').classList.remove('on'); $('dlv').classList.remove('on'); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('confirm').classList.remove('on'); $('dlv').classList.remove('on'); $('mo').classList.remove('on'); } });
   $('cf_go').addEventListener('click', async () => {
     $('cf_go').disabled = true; $('cf_msg').className = 'msg'; $('cf_msg').textContent = 'Sending…';
     try {
@@ -520,6 +541,19 @@ tr.det td{background:#FAF8F2;font-size:13px}
 
   // ---------- delivery photos email ----------
   const DLV = { ref: null, photos: [] };
+
+  // ---------- manual orders ----------
+  $('mo_open').addEventListener('click', () => { $('mo_msg').textContent = ''; if (!$('mo_paid').value) $('mo_paid').value = new Date().toISOString().slice(0, 10); $('mo').classList.add('on'); $('mo_buyer').focus(); });
+  $('mo_x').addEventListener('click', () => $('mo').classList.remove('on'));
+  $('mo_save').addEventListener('click', async () => {
+    const m = $('mo_msg'), v = id => $(id).value.trim(), qty = parseInt(v('mo_qty'), 10) || 1, amt = Number(v('mo_amt')) || 0, dfee = Number(v('mo_dfee')) || 0;
+    const body = { buyer: v('mo_buyer'), email: v('mo_email'), buyer_phone: v('mo_bphone'), paid_at: v('mo_paid') ? v('mo_paid') + 'T12:00:00Z' : '', channel: v('mo_chan'),
+      items: [{ name: v('mo_item'), qty, price: Math.round((amt - dfee) / qty) }], amount: amt, delivery_fee: dfee, date: v('mo_date'),
+      recipient: v('mo_rec'), recipient_phone: v('mo_rphone'), address: v('mo_addr'), card_message: $('mo_card').value, notes: $('mo_notes').value };
+    m.className = 'msg'; m.textContent = 'Saving…';
+    try { const r = await api('orders/manual', { method: 'POST', body: JSON.stringify(body) }); S.orders.unshift(r.order); renderOrders(); renderOverview(); renderCustomers(); m.className = 'msg ok'; m.textContent = 'Saved as ' + r.ref + '.'; setTimeout(() => $('mo').classList.remove('on'), 900); }
+    catch (e) { m.className = 'msg err'; m.textContent = e.message; }
+  });
   document.addEventListener('click', e => { const b = e.target.closest('[data-dlv]'); if (!b) return; openDlv(b.dataset.dlv); });
   function openDlv(ref) {
     const o = S.orders.find(x => x.ref === ref); if (!o) return;

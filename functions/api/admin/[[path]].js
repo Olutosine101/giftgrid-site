@@ -79,7 +79,38 @@ async function orders(env, days) {
   }
   const statuses = {};
   if (env.GG_KV) await Promise.all(all.map(async t => { const [v, d] = await Promise.all([env.GG_KV.get('st:' + t.reference, 'json'), env.GG_KV.get('dlv:' + t.reference)]); if (v || d) statuses[t.reference] = { ...(v || { status: 'paid' }), emailed: !!d }; }));
-  return all.map(t => normalise(t, statuses));
+  const list = all.map(t => normalise(t, statuses));
+  return list.concat(await manualOrders(env.GG_KV, from));
+}
+// ---------- Manual orders (paid outside Paystack, e.g. bank transfer) ----------
+async function manualOrders(kv, from) {
+  if (!kv) return [];
+  const out = []; let cursor;
+  do {
+    const l = await kv.list({ prefix: 'mo:', cursor }); cursor = l.list_complete ? null : l.cursor;
+    for (const k of l.keys) {
+      const ref = k.name.slice(3);
+      const [o, st, d] = await Promise.all([kv.get(k.name, 'json'), kv.get('st:' + ref, 'json'), kv.get('dlv:' + ref)]);
+      if (!o || (from && o.paid_at < from)) continue;
+      out.push({ ...o, ref, online: false, manual: true, emailed: !!d, status: (st && st.status) || 'paid', status_at: (st && st.at) || null });
+    }
+  } while (cursor);
+  return out;
+}
+function manualFields(b) {
+  const t = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 20).map(i => ({ name: t(i.name, 120), qty: Math.max(1, parseInt(i.qty, 10) || 1), price: Math.max(0, Number(i.price) || 0) })).filter(i => i.name);
+  const o = {
+    paid_at: (b.paid_at && !isNaN(Date.parse(b.paid_at))) ? new Date(b.paid_at).toISOString() : new Date().toISOString(),
+    amount: Math.max(0, Number(b.amount) || 0), channel: t(b.channel || 'bank transfer', 60), email: t(b.email, 200).toLowerCase(),
+    buyer: t(b.buyer, 120), buyer_phone: t(b.buyer_phone, 40), recipient: t(b.recipient, 120), recipient_phone: t(b.recipient_phone, 40),
+    address: t(b.address, 400), zone: t(b.zone, 80), date: t(b.date, 20), slot: t(b.slot, 40), items,
+    subtotal: null, delivery_fee: Math.max(0, Number(b.delivery_fee) || 0), card_message: t(b.card_message, 1000), instructions: t(b.instructions, 1000),
+    backup_contact: '', heard_from: t(b.heard_from, 80), utm: '', opt_in: false, notes: t(b.notes, 1000),
+  };
+  if (!o.buyer || !items.length) throw Object.assign(new Error('Customer name and at least one item are required.'), { status: 400 });
+  if (o.email && !mkt.validEmail(o.email)) throw Object.assign(new Error('That email address looks wrong.'), { status: 400 });
+  return o;
 }
 
 // ---------- Cloudflare Web Analytics ----------
@@ -180,6 +211,16 @@ export async function onRequest({ request, env, params }) {
       if (!env.PAYSTACK_SECRET_KEY) return J(503, { message: 'PAYSTACK_SECRET_KEY is not set.' });
       return J(200, { days, orders: await orders(env, days) });
     }
+    if (route === 'orders/manual' && request.method === 'POST') {
+      if (!kv) return J(503, { message: 'Manual orders need the GG_KV store to be connected.' });
+      const o = manualFields(body);
+      let ref = String(body.ref || '');
+      if (ref) { if (!/^GGM-[A-Z0-9]{6}$/.test(ref) || !(await kv.get('mo:' + ref))) return J(404, { message: 'Order not found.' }); }
+      else { const a = crypto.getRandomValues(new Uint8Array(6)); ref = 'GGM-' + Array.from(a, x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join(''); }
+      o.order_id = ref; o.added_by = auth.email; o.added_at = new Date().toISOString();
+      await kv.put('mo:' + ref, JSON.stringify(o));
+      return J(200, { ok: true, ref, order: { ...o, ref, online: false, manual: true, emailed: false, status: 'paid' } });
+    }
     if (route === 'status' && request.method === 'POST') {
       if (!kv) return J(503, { message: 'Order statuses need the GG_KV store to be connected.' });
       const ref = String(body.ref || '').slice(0, 80), status = String(body.status || '');
@@ -247,8 +288,9 @@ export async function onRequest({ request, env, params }) {
     if (route === 'email/delivered' && request.method === 'POST') {
       const ref = String(body.ref || '');
       if (!/^[A-Za-z0-9_-]+$/.test(ref)) return J(400, { message: 'Bad order reference.' });
-      const v = await paystack(env, '/transaction/verify/' + encodeURIComponent(ref));
-      const o = normalise(v.data || {}, {});
+      let o;
+      if (ref.startsWith('GGM-')) { o = kv && await kv.get('mo:' + ref, 'json'); if (!o) return J(404, { message: 'Order not found.' }); }
+      else { const v = await paystack(env, '/transaction/verify/' + encodeURIComponent(ref)); o = normalise(v.data || {}, {}); }
       const photos = (Array.isArray(body.photos) ? body.photos : []).filter(u => /^https:\/\/(giftgrid\.com\.ng|[a-z0-9-]+\.giftgrid-site\.pages\.dev)\/api\/p\/[a-f0-9]{24}$/.test(u)).slice(0, 12);
       const html = mkt.renderDelivered({ buyerName: o.buyer, recipient: o.recipient, items: o.items.map(i => i.qty + '× ' + i.name), photos, message: String(body.message || '').slice(0, 4000) });
       const subject = 'Your GiftGrid gift has been delivered' + (o.recipient ? ' to ' + o.recipient.split(' ')[0] : '');
