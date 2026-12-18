@@ -236,6 +236,13 @@ export async function onRequest({ request, env, params }) {
       if (!env.PAYSTACK_SECRET_KEY) return J(503, { message: 'PAYSTACK_SECRET_KEY is not set.' });
       return J(200, { days, orders: await orders(env, days) });
     }
+    if (route === 'lookup' && request.method === 'GET') {
+      // Any Paystack transaction by reference (incl. abandoned), with the checkout details.
+      const ref = url.searchParams.get('ref') || '';
+      if (!/^[A-Za-z0-9_-]{4,80}$/.test(ref)) return J(400, { message: 'Bad reference.' });
+      const v = await paystack(env, '/transaction/verify/' + encodeURIComponent(ref));
+      return J(200, { status: v.data && v.data.status, gateway: v.data && v.data.gateway_response, order: normalise(v.data || {}, {}) });
+    }
     if (route === 'orders/manual' && request.method === 'POST') {
       if (!kv) return J(503, { message: 'Manual orders need the GG_KV store to be connected.' });
       const o = manualFields(body);
