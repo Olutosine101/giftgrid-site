@@ -238,7 +238,17 @@ export async function onRequest({ request, env, params }) {
     }
     if (route === 'lookup' && request.method === 'GET') {
       // Any Paystack transaction by reference (incl. abandoned), with the checkout details.
-      const ref = url.searchParams.get('ref') || '';
+      let ref = url.searchParams.get('ref') || '';
+      const em = (url.searchParams.get('email') || '').trim().toLowerCase();
+      if (!ref && em) {
+        // Latest checkout by this customer email (any status).
+        if (!mkt.validEmail(em)) return J(400, { message: 'Bad email.' });
+        const c = await paystack(env, '/customer/' + encodeURIComponent(em));
+        const tx = ((c.data && c.data.transactions) || []).sort((a, b) => String(b.createdAt || b.created_at).localeCompare(String(a.createdAt || a.created_at)));
+        if (!tx.length) return J(404, { message: 'No checkouts for that email.' });
+        ref = tx[0].reference;
+        if (url.searchParams.get('all')) return J(200, { checkouts: tx.slice(0, 10).map(t => ({ ref: t.reference, status: t.status, amount: (t.amount || 0) / 100, at: t.createdAt || t.created_at })) });
+      }
       if (!/^[A-Za-z0-9_-]{4,80}$/.test(ref)) return J(400, { message: 'Bad reference.' });
       const v = await paystack(env, '/transaction/verify/' + encodeURIComponent(ref));
       return J(200, { status: v.data && v.data.status, gateway: v.data && v.data.gateway_response, order: normalise(v.data || {}, {}) });
