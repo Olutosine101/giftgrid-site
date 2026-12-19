@@ -244,7 +244,9 @@ export async function onRequest({ request, env, params }) {
         // Latest checkout by this customer email (any status).
         if (!mkt.validEmail(em)) return J(400, { message: 'Bad email.' });
         const c = await paystack(env, '/customer/' + encodeURIComponent(em));
-        const tx = ((c.data && c.data.transactions) || []).sort((a, b) => String(b.createdAt || b.created_at).localeCompare(String(a.createdAt || a.created_at)));
+        let list = (c.data && c.data.transactions) || [];
+        if (!list.length && c.data && c.data.id) { const t = await paystack(env, '/transaction?perPage=20&customer=' + c.data.id); list = t.data || []; }
+        const tx = list.sort((a, b) => String(b.createdAt || b.created_at).localeCompare(String(a.createdAt || a.created_at)));
         if (!tx.length) return J(404, { message: 'No checkouts for that email.' });
         ref = tx[0].reference;
         if (url.searchParams.get('all')) return J(200, { checkouts: tx.slice(0, 10).map(t => ({ ref: t.reference, status: t.status, amount: (t.amount || 0) / 100, at: t.createdAt || t.created_at })) });
