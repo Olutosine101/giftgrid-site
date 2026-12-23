@@ -35,6 +35,11 @@ exports.handler = async event => {
   const min = new Date(now); min.setDate(min.getDate() + (now.getHours() < 12 ? 1 : 2)); min.setHours(0, 0, 0, 0);
   const day = new Date(String(b.date) + 'T00:00');
   if (isNaN(day) || day < min) return json(400, { message: 'Please pick a later delivery date. Orders close at 12 noon the day before.' });
+  // holiday break: no deliveries 24–28 Dec 2026; while paused, only 29–31 Dec can be booked
+  const d10 = String(b.date).slice(0, 10), t = Date.now();
+  if (d10 >= '2026-12-24' && d10 <= '2026-12-28') return json(400, { message: "We're closed 24–28 December. Please choose 29, 30 or 31 December." });
+  if (t >= Date.parse('2026-12-24T00:00:00+01:00') && t < Date.parse('2026-12-28T00:00:00+01:00') && d10 > '2026-12-31')
+    return json(400, { message: 'During our holiday break we can only book deliveries for 29, 30 or 31 December.' });
 
   const lat = typeof b.lat === 'number' ? b.lat : undefined, lng = typeof b.lng === 'number' ? b.lng : undefined;
   const q = await quote({ lat, lng, address: b.address, zone: b.zone });

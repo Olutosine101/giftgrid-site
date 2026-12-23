@@ -203,3 +203,13 @@ button.mdl-alt{background:transparent;font:inherit;font-weight:500;cursor:pointe
 .nl-s a{color:inherit}
 .co .chk.optin{align-items:flex-start;font-size:13px;line-height:1.45;margin-top:10px}
 .co .chk.optin input{margin-top:1px;flex:none}
+
+/* holiday break */
+.gg-pause-note{display:none}
+.gg-paused .gg-pause-note{display:block;margin:0 0 12px;background:#FFF9D6;border:1px solid #EEDF7A;border-radius:14px;padding:11px 14px;font-size:.9rem;line-height:1.5;color:#2C4A24}
+.gg-pause{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:14px;padding:9px 16px;padding-top:calc(9px + env(safe-area-inset-top,0px));background:#F7EA2C;color:#1d3318;font-size:.88rem;line-height:1.35;text-align:center}
+.gg-pause b{font-weight:600}
+.gg-pause a{flex:none;color:#1d3318;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.gg-paused body{padding-top:var(--gg-pause-h,40px)}
+.gg-paused .nav{top:var(--gg-pause-h,40px)!important}
+@media(max-width:640px){.gg-pause-x{display:none}.gg-pause{font-size:.8rem;gap:10px;justify-content:space-between;text-align:left}}
