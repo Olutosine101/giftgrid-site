@@ -55,6 +55,19 @@ const COLLECTION = [
 ];
 /* ---- ordering settings: fill these in later ---- */
 const WHATSAPP_NUMBER = '2348089440743';          // e.g. '2348012345678' (country code, no +)
+/* ---- holiday break (Lagos time). Keep in sync with netlify/functions/checkout.js ---- */
+const HOLIDAY = {
+  closedFrom: '2026-12-24', closedTo: '2026-12-28',        // no deliveries on these dates
+  pauseFrom: '2026-12-24T00:00:00+01:00', pauseUntil: '2026-12-28T00:00:00+01:00',  // banner shows, only 29–31 Dec can be booked
+  bookUntil: '2026-12-31',
+};
+const PAUSED = (() => { const t = Date.now(); return t >= Date.parse(HOLIDAY.pauseFrom) && t < Date.parse(HOLIDAY.pauseUntil); })();
+if (PAUSED) {
+  document.documentElement.classList.add('gg-paused');
+  document.body.insertAdjacentHTML('afterbegin', `<div class="gg-pause" role="status"><span><b>Holiday break, 24–28 Dec.</b> You can still order now for delivery on 29, 30 or 31 December.<span class="gg-pause-x"> Merry Christmas from GiftGrid!</span></span><a href="https://wa.me/2348089440743" target="_blank" rel="noopener">Chat with us</a></div>`);
+  const ph = () => document.documentElement.style.setProperty('--gg-pause-h', document.querySelector('.gg-pause').offsetHeight + 'px');
+  ph(); addEventListener('resize', ph);
+}
 /* ---- checkout settings: fill these in when deploying ---- */
 const CHECKOUT = {
   apiBase: '/api',                    // Netlify Functions (see netlify.toml)
@@ -117,6 +130,7 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
         <label id="coZoneWrap">Area<select id="co_zone" name="zone" required></select></label>
         <div class="co-addr"><label for="co_addr">Street address</label><div class="ac-wrap" id="coAddrWrap"><input id="co_addr" name="address" autocomplete="street-address" placeholder="House number and street, e.g. 7b Aderemi Akeju Street" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="coAc" required><ul class="ac" id="coAc" role="listbox" hidden></ul></div><small class="co-hint" id="coAddrHint" hidden></small></div>
         <label>Apartment, gate, landmark <small>optional</small><input id="co_addr2" name="address_extra" placeholder="Flat 4B, blue gate opposite the pharmacy"></label>
+        <p class="gg-pause-note"><b>Holiday break:</b> we're closed 24–28 December. Choose a delivery date of 29, 30 or 31 December.</p>
         <div class="f2">
           <label>Delivery date<input id="co_date" name="date" type="date" required></label>
           <label>Time window<select id="co_slot" name="slot" required></select></label>
@@ -298,7 +312,7 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
   /* ---------------- checkout view ---------------- */
   const lagosNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Lagos' }));
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  function minDate() { const n = lagosNow(); const d = new Date(n); d.setDate(d.getDate() + (n.getHours() < 12 ? 1 : 2)); return d; }
+  function minDate() { const n = lagosNow(); const d = new Date(n); d.setDate(d.getDate() + (n.getHours() < 12 ? 1 : 2)); const k = ymd(d); if (k >= HOLIDAY.closedFrom && k <= HOLIDAY.closedTo) { const [y, mo, da] = HOLIDAY.closedTo.split('-').map(Number); return new Date(y, mo - 1, da + 1); } return d; }
   function slotsFor(ls) {
     return ls.some(l => l.box.cat === 'Breakfast')
       ? ['7:30–8:30 a.m.', '8:30–9:30 a.m.', '9:30–11:00 a.m.']
@@ -309,7 +323,7 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
     if (!ls.length) return openCart();
     const n = Cart.count();
     $('coTitle').textContent = n === 1 ? 'Send the ' + ls[0].box.name.replace(/^The /, '') : `Send ${n} gifts`;
-    const md = minDate(); $('co_date').min = ymd(md); if (!$('co_date').value || $('co_date').value < ymd(md)) $('co_date').value = ymd(md);
+    const md = minDate(); $('co_date').min = ymd(md); if (PAUSED) $('co_date').max = HOLIDAY.bookUntil; else $('co_date').removeAttribute('max'); if (!$('co_date').value || $('co_date').value < ymd(md)) $('co_date').value = ymd(md);
     const keep = $('co_slot').value, sl = slotsFor(ls);
     $('co_slot').innerHTML = sl.map(s => `<option${s === keep ? ' selected' : ''}>${s}</option>`).join('');
     if (!$('co_zone').options.length) {
@@ -509,7 +523,7 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
     if (!self) { mark('co_rname', d.recipient_name.length > 1); mark('co_rphone', phoneOk(d.recipient_phone)); }
     if (!place) mark('co_addr', acMode === 'zones' ? d.address.length > 5 : false);
     if (!$('coZoneWrap').hidden) mark('co_zone', !!d.zone);
-    mark('co_date', !!d.date && d.date >= $('co_date').min);
+    mark('co_date', !!d.date && d.date >= $('co_date').min && !(d.date >= HOLIDAY.closedFrom && d.date <= HOLIDAY.closedTo) && !(PAUSED && d.date > HOLIDAY.bookUntil));
     if (bad.length) { err(bad.length === 1 && bad[0] === 'co_addr' && acMode === 'google' ? 'Start typing the address and pick it from the suggestions so we can price delivery.' : 'Please check the highlighted fields. Nigerian numbers look like 0803 000 0000. For other countries, pick the country and type the number.'); $(bad[0]) && $(bad[0]).focus(); return null; }
     if (!quote) { err('Add the delivery address so we can work out the delivery fee.'); return null; }
     err(''); return d;
