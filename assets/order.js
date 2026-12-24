@@ -68,6 +68,15 @@ if (PAUSED) {
   const ph = () => document.documentElement.style.setProperty('--gg-pause-h', document.querySelector('.gg-pause').offsetHeight + 'px');
   ph(); addEventListener('resize', ph);
 }
+function holidayDateSelect() {
+  const [y, m, d] = HOLIDAY.closedTo.split('-').map(Number), out = [];
+  for (let t = new Date(y, m - 1, d + 1); ; t.setDate(t.getDate() + 1)) {
+    const k = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    if (k > HOLIDAY.bookUntil) break;
+    out.push(`<option value="${k}">${t.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</option>`);
+  }
+  return `<select id="co_date" name="date" required>${out.join('')}</select>`;
+}
 /* ---- checkout settings: fill these in when deploying ---- */
 const CHECKOUT = {
   apiBase: '/api',                    // Netlify Functions (see netlify.toml)
@@ -132,7 +141,7 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
         <label>Apartment, gate, landmark <small>optional</small><input id="co_addr2" name="address_extra" placeholder="Flat 4B, blue gate opposite the pharmacy"></label>
         <p class="gg-pause-note"><b>Holiday break:</b> we're closed 24–28 December. Choose a delivery date of 29, 30 or 31 December.</p>
         <div class="f2">
-          <label>Delivery date<input id="co_date" name="date" type="date" required></label>
+          <label>Delivery date${PAUSED ? holidayDateSelect() : '<input id="co_date" name="date" type="date" required>'}</label>
           <label>Time window<select id="co_slot" name="slot" required></select></label>
         </div>
         <label>Backup contact <small>gate security or a second number</small><input id="co_backup" name="backup_contact" type="tel" inputmode="tel"></label>
@@ -324,6 +333,7 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
     const n = Cart.count();
     $('coTitle').textContent = n === 1 ? 'Send the ' + ls[0].box.name.replace(/^The /, '') : `Send ${n} gifts`;
     const md = minDate(); $('co_date').min = ymd(md); if (PAUSED) $('co_date').max = HOLIDAY.bookUntil; else $('co_date').removeAttribute('max'); if (!$('co_date').value || $('co_date').value < ymd(md)) $('co_date').value = ymd(md);
+    $('co_date').onchange = () => { const el = $('co_date'), v = el.value; if (!v) return; let fix = null; if (v < el.min || (v >= HOLIDAY.closedFrom && v <= HOLIDAY.closedTo)) fix = el.min; else if (el.max && v > el.max) fix = el.max; if (fix) { el.value = fix; err(`We can't deliver on that date, so we've set it to the earliest available day. Please choose another date if you'd like.`); } else err(''); };
     const keep = $('co_slot').value, sl = slotsFor(ls);
     $('co_slot').innerHTML = sl.map(s => `<option${s === keep ? ' selected' : ''}>${s}</option>`).join('');
     if (!$('co_zone').options.length) {
