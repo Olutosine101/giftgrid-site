@@ -91,7 +91,7 @@ const DELIVERY = {
   rules: [
     'Delivering across Lagos',
     'Order by 12 noon the day before delivery',
-    'Breakfast boxes arrive 8:00–9:00 a.m. on the day you choose',
+    'Breakfast boxes arrive 8:00–9:30 a.m. on the day you choose, or 7:00–7:30 a.m. for ₦5,000 extra',
     'Add a second contact or gate security number for the recipient',
   ],
 };
@@ -322,9 +322,11 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
   const lagosNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Lagos' }));
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   function minDate() { const n = lagosNow(); const d = new Date(n); d.setDate(d.getDate() + (n.getHours() < 12 ? 1 : 2)); const k = ymd(d); if (k >= HOLIDAY.closedFrom && k <= HOLIDAY.closedTo) { const [y, mo, da] = HOLIDAY.closedTo.split('-').map(Number); return new Date(y, mo - 1, da + 1); } return d; }
+  const EARLY = { slot: '7:00–7:30 a.m.', fee: 5000 };   // early-bird breakfast window; keep in sync with checkout.js
+  const slotFee = () => $('co_slot').value === EARLY.slot ? EARLY.fee : 0;
   function slotsFor(ls) {
     return ls.some(l => l.box.cat === 'Breakfast')
-      ? ['8:00–9:00 a.m.']
+      ? ['8:00–9:00 a.m.', '8:30–9:30 a.m.', EARLY.slot]
       : ['9:00 a.m.–12:00 p.m.', '12:00–3:00 p.m.', '3:00–6:00 p.m.'];
   }
   function toCheckout() {
@@ -335,7 +337,8 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
     const md = minDate(); $('co_date').min = ymd(md); if (PAUSED) $('co_date').max = HOLIDAY.bookUntil; else $('co_date').removeAttribute('max'); if (!$('co_date').value || $('co_date').value < ymd(md)) $('co_date').value = ymd(md);
     $('co_date').onchange = () => { const el = $('co_date'), v = el.value; if (!v) return; let fix = null; if (v < el.min || (v >= HOLIDAY.closedFrom && v <= HOLIDAY.closedTo)) fix = el.min; else if (el.max && v > el.max) fix = el.max; if (fix) { el.value = fix; err(`We can't deliver on that date, so we've set it to the earliest available day. Please choose another date if you'd like.`); } else err(''); };
     const keep = $('co_slot').value, sl = slotsFor(ls);
-    $('co_slot').innerHTML = sl.map(s => `<option${s === keep ? ' selected' : ''}>${s}</option>`).join('');
+    $('co_slot').innerHTML = sl.map(s => `<option value="${s}"${s === keep ? ' selected' : ''}>${s === EARLY.slot ? 'Early bird: ' + s + ' (+' + naira(EARLY.fee) + ')' : s}</option>`).join('');
+    $('co_slot').onchange = () => renderSum();
     if (!$('co_zone').options.length) {
       const groups = [...new Set(CHECKOUT.areas.map(a => a.group))];
       $('co_zone').innerHTML = '<option value="">Choose your area</option>' + groups.map(g => `<optgroup label="${esc(g)}">` + CHECKOUT.areas.filter(a => a.group === g).map(a => `<option value="${a.id}">${esc(a.name)} · ${naira(a.fee)}</option>`).join('') + '</optgroup>').join('');
@@ -349,9 +352,10 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
   }
   function renderSum(pending) {
     const ls = Cart.lines(), price = Cart.subtotal();
-    const fee = quote ? quote.fee : null;
+    const sf = slotFee(), fee = quote ? quote.fee + sf : null;
     $('coSum').innerHTML = ls.map(l => `<div class="r"><span>${l.qty > 1 ? l.qty + ' × ' : ''}${esc(label(l.box))}</span><span>${naira(num(l.box.price) * l.qty)}</span></div>`).join('')
-      + `<div class="r${fee == null ? ' muted' : ''}"><span>Delivery${quote && quote.label ? ' · ' + esc(quote.label) : ''}</span><span>${fee == null ? (pending || 'Choose your area') : naira(fee)}</span></div>`
+      + `<div class="r${fee == null ? ' muted' : ''}"><span>Delivery${quote && quote.label ? ' · ' + esc(quote.label) : ''}</span><span>${fee == null ? (pending || 'Choose your area') : naira(fee - sf)}</span></div>`
+      + (sf ? `<div class="r"><span>Early-bird delivery · 7:00–7:30 a.m.</span><span>${naira(sf)}</span></div>` : '')
       + `<div class="r tot"><span>Total</span><span>${fee == null ? naira(price) + ' + delivery' : naira(price + fee)}</span></div>`;
     $('coPay').textContent = fee == null ? 'Pay' : 'Pay ' + naira(price + fee);
   }
