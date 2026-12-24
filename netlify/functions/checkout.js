@@ -47,10 +47,13 @@ exports.handler = async event => {
 
   // early-bird breakfast window costs extra (keep in sync with EARLY in assets/order.js)
   const slotFee = String(b.slot) === '7:00–7:30 a.m.' ? 5000 : 0;
-  const total = subtotal + q.fee + slotFee;
+  // big orders need a bigger bike/car: +₦2,500 for 3–5 boxes, +₦5,000 for 6 or more (keep in sync with bulkFee in assets/order.js)
+  const boxes = items.reduce((t, x) => t + x.qty, 0);
+  const bulkFee = boxes >= 6 ? 5000 : boxes >= 3 ? 2500 : 0;
+  const total = subtotal + q.fee + slotFee + bulkFee;
   const orderId = 'GG-' + Date.now().toString(36).toUpperCase().slice(-6);
   const order = {
-    order_id: orderId, items, box_id: items[0].id, box_name: boxNames, box_price: subtotal, delivery_fee: q.fee, slot_fee: slotFee, delivery_provider: q.provider, delivery_label: q.label || '', quote_ref: q.ref || null,
+    order_id: orderId, items, box_id: items[0].id, box_name: boxNames, box_price: subtotal, delivery_fee: q.fee, slot_fee: slotFee, bulk_fee: bulkFee, delivery_provider: q.provider, delivery_label: q.label || '', quote_ref: q.ref || null,
     buyer_name: clean(b.buyer_name), buyer_phone: clean(b.buyer_phone, 20), buyer_email: email,
     recipient_name: clean(b.recipient_name), recipient_phone: clean(b.recipient_phone, 20),
     address: clean(b.address), address_extra: clean(b.address_extra), lat: lat ?? q.lat ?? null, lng: lng ?? q.lng ?? null, zone: clean(b.zone, 60),

@@ -323,6 +323,8 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   function minDate() { const n = lagosNow(); const d = new Date(n); d.setDate(d.getDate() + (n.getHours() < 12 ? 1 : 2)); const k = ymd(d); if (k >= HOLIDAY.closedFrom && k <= HOLIDAY.closedTo) { const [y, mo, da] = HOLIDAY.closedTo.split('-').map(Number); return new Date(y, mo - 1, da + 1); } return d; }
   const EARLY = { slot: '7:00–7:30 a.m.', fee: 5000 };   // early-bird breakfast window; keep in sync with checkout.js
+  // extra delivery charge for big orders; keep in sync with checkout.js
+  const bulkFee = n => n >= 6 ? 5000 : n >= 3 ? 2500 : 0;
   const slotFee = () => $('co_slot').value === EARLY.slot ? EARLY.fee : 0;
   function slotsFor(ls) {
     return ls.some(l => l.box.cat === 'Breakfast')
@@ -352,10 +354,11 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
   }
   function renderSum(pending) {
     const ls = Cart.lines(), price = Cart.subtotal();
-    const sf = slotFee(), fee = quote ? quote.fee + sf : null;
+    const boxes = ls.reduce((t, l) => t + l.qty, 0), bf = bulkFee(boxes), sf = slotFee() + bf, fee = quote ? quote.fee + sf : null;
     $('coSum').innerHTML = ls.map(l => `<div class="r"><span>${l.qty > 1 ? l.qty + ' × ' : ''}${esc(label(l.box))}</span><span>${naira(num(l.box.price) * l.qty)}</span></div>`).join('')
       + `<div class="r${fee == null ? ' muted' : ''}"><span>Delivery${quote && quote.label ? ' · ' + esc(quote.label) : ''}</span><span>${fee == null ? (pending || 'Choose your area') : naira(fee - sf)}</span></div>`
-      + (sf ? `<div class="r"><span>Early-bird delivery · 7:00–7:30 a.m.</span><span>${naira(sf)}</span></div>` : '')
+      + (bf ? `<div class="r"><span>Extra delivery · ${boxes} boxes</span><span>${naira(bf)}</span></div>` : '')
+      + (sf - bf ? `<div class="r"><span>Early-bird delivery · 7:00–7:30 a.m.</span><span>${naira(sf - bf)}</span></div>` : '')
       + `<div class="r tot"><span>Total</span><span>${fee == null ? naira(price + sf) + ' + delivery' : naira(price + fee)}</span></div>`;
     $('coPay').textContent = fee == null ? 'Pay' : 'Pay ' + naira(price + fee);
   }

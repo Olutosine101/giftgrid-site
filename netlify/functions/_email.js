@@ -31,7 +31,7 @@ function details(o, paid, team) {
 ${row('Order', o.order_id)}${multi(o) ? row('Boxes', (o.items || []).map(i => `${i.qty} × ${i.name}`).join('\n')) : row('Box', o.box_name)}${row('Recipient', `${o.recipient_name} · ${o.recipient_phone}`)}
 ${row('Address', [o.address, o.address_extra].filter(Boolean).join(', '))}${row('Delivery', `${o.date}, ${o.slot}`)}
 ${row('Backup contact', o.backup_contact)}${team ? row('Rider', o.chowdeck) : ''}${row('Card message', o.card_message)}${row('Instructions', o.instructions)}${team ? row('Heard about us', [o.heard_from, o.utm].filter(Boolean).join(' · ')) : ''}
-${row(multi(o) ? 'Boxes subtotal' : 'Box price', naira(o.box_price))}${row('Delivery fee', naira(o.delivery_fee) + (o.delivery_label ? ` (${o.delivery_label})` : ''))}${o.slot_fee ? row('Early-bird delivery', naira(o.slot_fee)) : ''}
+${row(multi(o) ? 'Boxes subtotal' : 'Box price', naira(o.box_price))}${row('Delivery fee', naira(o.delivery_fee) + (o.delivery_label ? ` (${o.delivery_label})` : ''))}${o.bulk_fee ? row('Extra delivery (big order)', naira(o.bulk_fee)) : ''}${o.slot_fee ? row('Early-bird delivery', naira(o.slot_fee)) : ''}
 <tr><td style="padding:10px 0 0;font-weight:bold;color:#16260F">Total paid</td><td style="padding:10px 0 0;font-weight:bold;color:#16260F">${naira(paid)}</td></tr></table>`;
 }
 

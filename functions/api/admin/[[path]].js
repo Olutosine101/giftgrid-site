@@ -64,7 +64,7 @@ function normalise(t, statuses) {
     buyer_phone: o.buyer_phone || '', recipient: o.recipient_name || '', recipient_phone: o.recipient_phone || '',
     address: [o.address, o.address_extra].filter(Boolean).join(', '), zone: o.zone || o.delivery_label || '',
     date: o.date || '', slot: o.slot || '', items: Array.isArray(o.items) ? o.items.map(i => ({ id: i.id, name: i.name, qty: i.qty, price: i.price })) : (o.box_name ? [{ id: o.box_id, name: o.box_name, qty: 1, price: o.box_price }] : []),
-    subtotal: o.box_price || null, delivery_fee: o.delivery_fee || 0, card_message: o.card_message || '', instructions: o.instructions || '',
+    subtotal: o.box_price || null, delivery_fee: o.delivery_fee || 0, bulk_fee: o.bulk_fee || 0, slot_fee: o.slot_fee || 0, card_message: o.card_message || '', instructions: o.instructions || '',
     backup_contact: o.backup_contact || '', heard_from: o.heard_from || '', utm: o.utm || '', opt_in: !!o.marketing_opt_in,
     online: !!md && !!md.order, emailed: !!(statuses[ref] && statuses[ref].emailed), status: (statuses[ref] && statuses[ref].status) || 'paid', status_at: statuses[ref] && statuses[ref].at || null,
   };
