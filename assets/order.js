@@ -91,7 +91,7 @@ const DELIVERY = {
   rules: [
     'Delivering across Lagos',
     'Order by 12 noon the day before delivery',
-    'Breakfast boxes arrive 8:00–9:00 a.m. on the day you choose',
+    'Breakfast boxes arrive 8:00–9:30 a.m. on the day you choose',
     'Add a second contact or gate security number for the recipient',
   ],
 };
@@ -324,7 +324,7 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
   function minDate() { const n = lagosNow(); const d = new Date(n); d.setDate(d.getDate() + (n.getHours() < 12 ? 1 : 2)); const k = ymd(d); if (k >= HOLIDAY.closedFrom && k <= HOLIDAY.closedTo) { const [y, mo, da] = HOLIDAY.closedTo.split('-').map(Number); return new Date(y, mo - 1, da + 1); } return d; }
   function slotsFor(ls) {
     return ls.some(l => l.box.cat === 'Breakfast')
-      ? ['8:00–9:00 a.m.']
+      ? ['8:00–9:00 a.m.', '8:30–9:30 a.m.']
       : ['9:00 a.m.–12:00 p.m.', '12:00–3:00 p.m.', '3:00–6:00 p.m.'];
   }
   function toCheckout() {
