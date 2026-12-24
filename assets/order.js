@@ -356,7 +356,7 @@ document.body.insertAdjacentHTML('beforeend', `<div class="mdl" id="mdl" role="d
     $('coSum').innerHTML = ls.map(l => `<div class="r"><span>${l.qty > 1 ? l.qty + ' × ' : ''}${esc(label(l.box))}</span><span>${naira(num(l.box.price) * l.qty)}</span></div>`).join('')
       + `<div class="r${fee == null ? ' muted' : ''}"><span>Delivery${quote && quote.label ? ' · ' + esc(quote.label) : ''}</span><span>${fee == null ? (pending || 'Choose your area') : naira(fee - sf)}</span></div>`
       + (sf ? `<div class="r"><span>Early-bird delivery · 7:00–7:30 a.m.</span><span>${naira(sf)}</span></div>` : '')
-      + `<div class="r tot"><span>Total</span><span>${fee == null ? naira(price) + ' + delivery' : naira(price + fee)}</span></div>`;
+      + `<div class="r tot"><span>Total</span><span>${fee == null ? naira(price + sf) + ' + delivery' : naira(price + fee)}</span></div>`;
     $('coPay').textContent = fee == null ? 'Pay' : 'Pay ' + naira(price + fee);
   }
 
