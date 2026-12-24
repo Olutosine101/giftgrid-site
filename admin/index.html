@@ -378,7 +378,7 @@ input[type=date]{appearance:none;-webkit-appearance:none;line-height:20px;height
         <dt>Address</dt><dd>${esc(o.address)} ${o.zone ? '<span class="muted">(' + esc(o.zone) + ')</span>' : ''}</dd>
         <dt>Delivery</dt><dd>${esc(o.date)} ${esc(o.slot)}${o.backup_contact ? ' · backup contact ' + esc(o.backup_contact) : ''}</dd>
         <dt>Items</dt><dd>${o.items.map(i => esc(i.qty + '× ' + i.name + (i.price ? ' @ ' + naira(i.price) : ''))).join('<br>') || '<span class="muted">Not recorded</span>'}</dd>
-        <dt>Delivery fee</dt><dd>${naira(o.delivery_fee)}</dd>
+        <dt>Delivery fee</dt><dd>${naira(o.delivery_fee)}</dd>${o.bulk_fee ? `<dt>Extra delivery</dt><dd>${naira(o.bulk_fee)} (big order)</dd>` : ''}${o.slot_fee ? `<dt>Early bird</dt><dd>${naira(o.slot_fee)}</dd>` : ''}
         <dt>Card message</dt><dd>${esc(o.card_message) || '<span class="muted">None</span>'}</dd>
         <dt>Instructions</dt><dd>${esc(o.instructions) || '<span class="muted">None</span>'}</dd>
         <dt>Heard about us</dt><dd>${esc([o.heard_from, o.utm].filter(Boolean).join(' · ')) || '<span class="muted">Not given</span>'}</dd>
